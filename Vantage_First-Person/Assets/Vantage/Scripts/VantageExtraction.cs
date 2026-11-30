@@ -26,12 +26,15 @@ namespace Vantage
         public float WinDelay = 1.2f;
         public float LastWordsWait = 6f;
 
+        /// <summary>Seconds the helicopter's rotor and the helipad's wind take to fade: only the end music is left (2026-11-30).</summary>
+        public const float SoundFade = 2.5f;
+
         public bool Running { get; private set; }
         public bool Landed { get; private set; }
 
         private Transform heli, mainRotor, tailRotor;
         private Vector3 start, control, land;
-        private float startTime = -1f, landedAt = -1f;
+        private float startTime = -1f, landedAt = -1f, wonAt;
         private bool won;
         private Camera cam;
         private Vector3 camFrom, camTo;
@@ -90,12 +93,13 @@ namespace Vantage
             else if (HelicopterPrefab != null)
             {
                 heli = Instantiate(HelicopterPrefab, start, Quaternion.LookRotation(-away)).transform;
-                VantageAudio.PlayLoop(VantageSounds.HeliRotor, heli);
                 mainRotor = findChild(heli, "Main Rotor");
                 tailRotor = findChild(heli, "Tail Rotor");
             }
             startTime = Time.time;
             freezePlayer();
+            var zones = FindAnyObjectByType<VantageAudioZones>();
+            if (zones != null) zones.Silence(SoundFade);
             VantageEvents.RaiseMessage("Extraction inbound");
             Debug.Log("[Vantage] Extraction started.");
         }
@@ -123,6 +127,7 @@ namespace Vantage
         private void Update()
         {
             if (Running && !won && startTime >= 0) fly();
+            if (won) drift();
             if (won && confirmPressed()) PlayAgain();
             else if (won && Input.GetKeyDown(KeyCode.Escape)) ToMainMenu();
         }
@@ -171,10 +176,21 @@ namespace Vantage
             if (landedAt >= 0 && Time.time - landedAt >= WinDelay && (!speaking || Time.time - landedAt >= LastWordsWait))
             {
                 won = true;
+                wonAt = Time.time;
                 VantageEvents.RaiseGameWon();
                 VantageEvents.RaiseLevelCompleted();
                 Debug.Log("[Vantage] Extraction complete: the tower is silent.");
             }
+        }
+
+        /// <summary>Behind the end credits: the rotors idle and the camera sways a few degrees around the pad.</summary>
+        private void drift()
+        {
+            if (mainRotor != null) mainRotor.Rotate(0, 700f * Time.deltaTime, 0, Space.Self);
+            if (tailRotor != null) tailRotor.Rotate(700f * Time.deltaTime, 0, 0, Space.Self);
+            if (cam == null) return;
+            // A sway, not a circle: a full circle ends up behind the tower.
+            cam.transform.RotateAround(land, Vector3.up, 0.9f * Mathf.Cos((Time.time - wonAt) * 0.12f) * Time.deltaTime);
         }
 
         private static bool confirmPressed()

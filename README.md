@@ -32,7 +32,8 @@ Open `Vantage_First-Person` in Unity **6000.0.58f2**, open `Assets/Scenes/Sample
 | Grenade | G takes one out, left mouse throws, right mouse puts it away (once you have grenades: a bucket of 3 waits in the level 3 robot room) |
 | Melee | F |
 | Pause menu (resume, restart from checkpoint, settings, controls, main menu, quit) | Esc or P |
-| Play again / back to the title (end screen) | Enter / Esc |
+| All controls in play | Hold H |
+| Play again / back to the title (end credits) | Enter / Esc (hold Space: faster credits) |
 | Skip the intro | Any key or mouse button |
 | Title screen | Mouse, or W/S to choose, A/D to change a setting, Enter, Esc to go back |
 
@@ -58,7 +59,7 @@ The tower is my own Blender model (`Assets/VANTAGE_Tower`). Its rooms, doors, tr
 - **A quiet approach.** The tower is silent until you go in: soldiers that haven't fought yet don't notice you outside or during a cutscene. Entering the tower, the alarm, or shooting one of them wakes them.
 - **Sentries and the warning ring.** Two sentries patrol the outside of the top: the rim of the broken slab and the rim of the helipad platform, stopping at each end to scan the ground. Near the tower you are free. Walk more than 15 m past the tower's plot and the HUD warns *SENTRIES ABOVE: GET BACK TO THE TOWER* while they fire warning shots into the dirt at your feet (a red glint gives each one away first); go past 35 m, or stay in the warning band for 5 s, and they shoot to hit until you are back. Up on their level they fight like any soldier. They hold no door shut, and a sentry you kill stays dead for the run. The minimap shows the ring.
 - **Coins.** Five gold coins are hidden off the main route, one or two per level: a dead end on the ground floor, the far end of the office and a corner of the hall on level 2, the broken slab outside on level 3 (patrol ground), the far edge of the helipad. They are counted on the HUD and the end screen.
-- **End screen.** Time, deaths, coins, and three achievements: *All coins*, *No deaths*, *Under 15 minutes*.
+- **End credits.** After the boss the helicopter lands and everything but the end music fades. *THE TOWER IS SILENT*, the run counts up (time, deaths, coins), five achievements pop in (*Tower taken*, *Treasure hunter*: every coin, *Untouchable*: no deaths, *Lightning*: under 15 minutes, *Sentry hunter*: both sentries) with a rank from Recruit to Legend, then the credits roll. Hold Space to roll faster.
 - **Dying** restarts the level you were on after three seconds (a checkpoint per level), a little way down the stairs below that level (the helipad's restart is outside the exit), with your best gun already drawn and 3 seconds of protection: the floor above hides you, and you step up into the room when you are ready. Soldiers are also never placed within 14 m of a restart point with a view of it, unless the level has no other spawn points left. Weapons and coins you found stay found; the level's enemies, doors and key are back where they started.
 - **Enemy fire.** Soldiers fire in bursts with a pause between them and some aim error, so a soldier in the open takes a few seconds to bring you down, not one; damage rises from level 1 (6 per hit) to level 3 and the finale (8). **Only two soldiers shoot at you at once**: the others keep their guns on you and reload, waiting for their turn.
 - **Goal arrow.** An arrow on the HUD shows where to go next, with the distance: the pistol, then the tower entrance, then the next goal on each floor (the stairs up, the rifle, the key, the key slot, the breach, the helipad). When the goal is behind you it waits at the edge of the screen, pointing the way. During the lockdown there is none: the soldiers are the goal.
@@ -72,15 +73,19 @@ The tower is my own Blender model (`Assets/VANTAGE_Tower`). Its rooms, doors, tr
 
 ### Mood
 
-A low golden sun shines in from the south-west, and the valley has its own soundscape: wind in the forest, running generators and humming floodlights. Inside, the alarm turns the ground floor red: flashing beacons, red lights and a siren until the floor is clear.
+The whole level plays at dusk: a low warm sun over the treeline, long shadows, the base's lamps and floodlights on. Inside, the alarm turns the ground floor red: flashing beacons, red lights and a siren until the floor is clear.
 
 ### Sound
 
 The sound is my SOUNDCREA project, produced in REAPER (the guide is `Audio_Production/README.md`). Every space has its own ambience and reverb: the dusk exterior, the ground floor's ventilation, the Armory's big hall, the wind through the destroyed floor and the open helipad. Moving between them crossfades the ambience. Footsteps change with the surface (dirt, concrete, metal). The level's moments have their own sounds: the trap's shutter slam and siren, the key and its slot, the sentries' warning tick and distant crack, a soldier's "Contact!" when it spots you (one at a time), the robot's servos and the pistol rounds bouncing off it, the helicopter's rotor. The music is a low drone with a percussion layer that comes in while you fight and leaves a few seconds after, plus stingers for the lockdown, a cleared level and the extraction; after the boss the tower goes silent. The title screen has its own theme, which fades out when you press Play.
 
-**Sound as wayfinding.** After my lecturer's feedback that each floor should *sound* like where you need to go, one sound in the world always plays from your next goal: during the lockdown a PA speaker crackles at the end of the route; on level 2 a field radio murmurs by the rifle, then the phone on the office desk rings where the key lies, then the key slot beeps by the stairwell gate; on level 3 the wind howls through the breach in the robot room; on the helipad the helicopter's radio calls from the pad; and whenever a floor is cleared, the stairwell up hums and draws you to it. Only one plays at a time and only on its own floor; in a fight there is none, the enemies lead you. Until a step's own recording is in, it plays my radio recording from the same spot. The HUD arrow points to the same goal.
+**Sound as wayfinding.** After my lecturer's feedback that each floor should *sound* like where you need to go, one sound in the world always plays from your next goal: during the lockdown a PA speaker crackles at the end of the route; on level 2 a field radio murmurs by the rifle, then the phone on the office desk rings where the key lies, then the key slot beeps by the stairwell gate; on level 3 the wind howls through the breach in the robot room; on the helipad the helicopter's radio calls from the pad; and whenever a floor is cleared, the stairwell up hums and draws you to it. Only one plays at a time and only on its own floor; in a fight there is none, the enemies lead you.  The HUD arrow points to the same goal.
 
-Until a sound is recorded its event plays the old synthesised placeholder or nothing. Guns, hits and grunts are the template's.
+**Voice.** The character comments on what he sees (nine recordings made with ElevenLabs, with subtitles): the start, each cleared floor, the rifle, the key, a coin, the grenades, the robot, the boss, the end. While he speaks, music and effects step back.
+
+**Levels.** All 67 sound events have files, and each is set to a loudness target (`Audio_Production/Loudness_Targets.md`). Eleven ambience and guide sounds were generated with Claude, several sounds were cut and levelled with it, and some source sounds come from AI tools; all of this is declared in the sound documentation. Hits and reloads are the template's.
+
+**Listen to it:** `PaperDocumentation-/Sound-design-desc/VANTAGE_Sound_Walk.html` is a page with the game's real sounds: every space with its room, the music layers, the guide sounds, the voice and the levels. The written part is `VANTAGE_Audio_Document.pdf` in the same folder.
 
 ### The world: the military base
 
@@ -102,16 +107,16 @@ It is built by **Vantage → World → Build Military World** (`VantageMilitaryB
 
 ### Enemies
 
-- **Soldiers** use the template's cover-shooter AI, tuned to **stand and fight** (`VantageEnemyAggression`): they guard their room, use only cover within 9 m, never retreat, and lock on and fire whenever they see you on their floor. The alarm, an alert trigger or a quiet spell sends them after you; the L3 outside patrols walk their Blender routes until then.
+- **Soldiers** use the template's cover-shooter AI, tuned to **stand and fight** (`VantageEnemyAggression`): they start on guard, use no cover, never retreat, and lock on and fire whenever they see you on their floor. The alarm, an alert trigger, a quiet spell, or losing sight of you for two seconds after a fight sends them after you; they never search covers and throw no grenades; the L3 outside patrols walk their Blender routes until then.
 - **Drones and turrets** (`VantageDrone`) telegraph each shot: their eye **glows brighter just before they fire**. Accuracy drops with distance.
-- **The heavy robot and the boss** (`VantageHeavyRobot`) are slow and armoured: only rifle rounds get through. They fire telegraphed three-shot bursts; the boss also charges after a one-second wind-up. The boss is the *ISO Mech* from the Asset Store, with its own idle, walk and death animations; the heavy robot on level 3 is the *Sci-Fi Warrior* from the Asset Store, 2.4 m tall, aiming its rifle as it walks, with its own death animation (Setup puts it in; its muzzle sits on the rifle's barrel).
+- **The heavy robot and the boss** (`VantageHeavyRobot`) are slow and armoured: pistol rounds bounce off, rifle rounds and grenades get through. They fire telegraphed three-shot bursts; the boss also charges after a one-second wind-up. The boss is the *ISO Mech* from the Asset Store, with its own idle, walk and death animations; the heavy robot on level 3 is the *Sci-Fi Warrior* from the Asset Store, 2.4 m tall, aiming its rifle as it walks, with its own death animation (Setup puts it in; its muzzle sits on the rifle's barrel).
 - **Machine looks:** the turrets are the *Sci-fi turrets* twin cannon (its barrels kick back on every shot), the drones the *Sci-fi Drone* (its glowing panels are the eye that flares before a shot), the extraction helicopter the *MSH N2* in woodland camo. Setup puts them into our prefabs and keeps all their gameplay values.
 - **Soldier look:** the soldiers wear the *Low Poly Soldiers* body from the Asset Store. Setup swaps it onto the template soldier the same way as the player's avatar, so they keep the template's animations, guns and hit boxes.
 - **Doors on the route stand open**, so the way on reads at a glance and enemies can follow you through the building. Locked doors stay shut until their console, terminal or kill condition opens them. The shutter and the stairwell gate roll up.
 
 ### Weapons and cover
 
-You start with nothing (`VantageArsenal`). The **pistol** lies just outside the main entrance (so you are armed before the trap springs), the **rifle** is in the level 2 Armory. Walking into one equips it. About 80 props of the tower (crates, sandbags, barriers, desks, rubble) and the base's cover props have cover markers, so you can take cover at them (only where there is room in front). Soldiers don't use cover; they fight in the open and come for you. The camera keeps 30 cm clear of walls and only small props between the camera and the character fade out (`VantageCameraFader`).
+You start with nothing (`VantageArsenal`). The **pistol** lies just outside the main entrance (so you are armed before the trap springs), the **rifle** is in the level 2 Armory. Walking into one equips it. About 80 props of the tower (crates, sandbags, barriers, desks, rubble) and the base's cover props have cover markers, so you can take cover at them (only where there is room in front). Soldiers don't use cover; they fight in the open and come for you. The camera pulls in front of anything solid, so it never looks through a wall (`VantageCameraFader`). The rifle holds 35 rounds. Each level has one **health kit** at its entrance, and a bucket of three **grenades** waits on level 3; the HUD marks both when you need them.
 
 ### Procedural enemy placement
 
@@ -123,12 +128,9 @@ Until 16 November an automated playtest bot played the real level after every ch
 
 ### Playtest logging
 
-Every play session writes a report to `Vantage_First-Person/Playtests/`:
-- the seed, session length (and the whole run's time and deaths), whether the tower was cleared and how far the player got
-- time spent and deaths in each level (and outside in the base), and kills by enemy type
-- **back-tracking** events, plus everything that happened with timestamps (alarm, coins, kills, F8 marks)
-- a *Tester notes* section to fill in after each peer playtest
-- a CSV position trail, which you can turn into a heatmap
+Each play session can be read back from the report the game writes to `Vantage_First-Person/Playtests/` (seed, time and deaths per level, kills, back-tracking, a position trail). The folder is created on play and not part of the repository; the findings of every session are in the GDD (*User Testing*) and `WORKLOG.md`.
+
+**Help for the player** (after a tester's feedback): the objective in words top right, a card that teaches one control at a time, markers for the medkit and the grenades, and **H** for all controls.
 
 ### Performance
 
@@ -148,7 +150,8 @@ Level_World_Design_/
 ├─ CLAUDE.md                                   technical guide for development and AI agents
 ├─ WORKLOG.md                                  every change request and what was done
 ├─ docs/superpowers/                           design specs and build plans (the 3-level tower, the sound system)
-├─ Audio_Production/                           REAPER projects and the audio production guide (README.md)
+├─ PaperDocumentation-/                        GDD, presentation, weekly tasks, the sound documentation
+├─ Audio_Production/                           sources, renders, loudness targets and the audio guide (README.md)
 ├─ .claude/agents/                             project agents (e.g. vantage-watchdog, a QA and level-design reviewer)
 └─ Vantage_First-Person/                       Unity project
    ├─ Assets/
@@ -166,8 +169,7 @@ Level_World_Design_/
    │  ├─ PistolAnimsetPro/                     character animations
    │  ├─ Blender_Asset/MilitaryEnvUnity/       my Blender world: terrain, forest, the military base, props and textures
    │  └─ Blender_Asset/AdhurimCharacter/       my player character (Avaturn avatar, exported from Blender)
-   ├─ Documentation/                           screenshots and maps for the documentation
-   └─ Playtests/                               session logs and performance captures (created on play)
+   └─ Documentation/                           maps and screenshots
 ```
 
 ### Setting up the tower
@@ -193,7 +195,7 @@ The tower models stay as exported from Blender; their import script (`VANTAGE_To
   - **Vantage → World → Build Military World**: the world, then the tower setup.
   - **Vantage → Enemies → Use Asset Store Model(s)**: the robot, boss, drone, turret and helicopter looks (Setup runs them too).
 - **After every gameplay change**, play it: the automated playtest bot was retired on 16 November once the game was feature-complete (it is in the git history; its last run passed all 74 checks).
-- **Package edits:** `CharacterMotor.AlwaysUpdateIK` in the template, and the runtime scripts of `Assets/VANTAGE_Tower` (doors, triggers, consoles, pickups, level-manager bridge), are marked "VANTAGE change". Re-apply them if either package is ever re-imported.
+- **Package edits:** the template edits listed in `CLAUDE.md`, and the runtime scripts of `Assets/VANTAGE_Tower` (doors, triggers, consoles, pickups, level-manager bridge), are marked "VANTAGE change". Re-apply them if either package is ever re-imported.
 
 ## Assets used
 

@@ -176,6 +176,62 @@ namespace Vantage
         /// <summary>Transparent in the middle, opaque at the edges.</summary>
         public static Sprite Vignette => vignette != null ? vignette : vignette = make(128, (u, v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, Mathf.Sqrt(u * u + v * v) / Mathf.Sqrt(2f))));
 
+        #region Achievement icons (VantageEndCredits)
+
+        private static Sprite iconTower, iconCoin, iconShield, iconClock, iconTarget;
+        private static float edge(float inside) => Mathf.Clamp01(inside * 28f);
+        private static float box(float u, float v, float x, float y, float w, float h) => Mathf.Min(w - Mathf.Abs(u - x), h - Mathf.Abs(v - y));
+        private static float ring(float u, float v, float radius, float half) => half - Mathf.Abs(Mathf.Sqrt(u * u + v * v) - radius);
+
+        public static Sprite IconTower => iconTower != null ? iconTower : iconTower = make(128, (u, v) =>
+        {
+            var body = Mathf.Max(box(u, v, 0, -0.25f, 0.38f, 0.6f), box(u, v, 0, 0.42f, 0.56f, 0.16f));
+            for (int i = -1; i <= 1; i++) body = Mathf.Max(body, box(u, v, i * 0.42f, 0.66f, 0.14f, 0.16f));
+            return edge(Mathf.Min(body, -box(u, v, 0, -0.68f, 0.14f, 0.24f)));
+        });
+
+        public static Sprite IconCoin => iconCoin != null ? iconCoin : iconCoin = make(128, (u, v) =>
+        {
+            // A ring with a five-pointed star.
+            var angle = Mathf.Repeat(Mathf.Atan2(u, v), Mathf.PI * 0.4f) - Mathf.PI * 0.2f;
+            var r = Mathf.Sqrt(u * u + v * v);
+            // Each fifth: the edge from the tip (radius 0.56 at its border) to the notch (radius 0.24 in its middle).
+            var k = Mathf.Abs(angle) / (Mathf.PI * 0.2f);
+            var star = Mathf.Lerp(0.24f, 0.56f, k * k * 0.55f + k * 0.45f) - r;
+            return edge(Mathf.Max(ring(u, v, 0.8f, 0.09f), star));
+        });
+
+        public static Sprite IconShield => iconShield != null ? iconShield : iconShield = make(128, (u, v) =>
+        {
+            var width = v > -0.1f ? 0.68f : 0.68f * Mathf.Sqrt(Mathf.Clamp01(1f - Mathf.Pow((-0.1f - v) / 0.78f, 2f)));
+            var shield = Mathf.Min(width - Mathf.Abs(u), Mathf.Min(0.8f - v, v + 0.88f));
+            var tick = Mathf.Max(0.09f - segment(u, v, -0.3f, 0f, -0.08f, -0.26f), 0.09f - segment(u, v, -0.08f, -0.26f, 0.34f, 0.3f));
+            return edge(Mathf.Min(shield, -tick));
+        });
+
+        public static Sprite IconClock => iconClock != null ? iconClock : iconClock = make(128, (u, v) =>
+        {
+            var y = v + 0.12f;
+            var d = Mathf.Max(ring(u, y, 0.62f, 0.09f), Mathf.Max(box(u, v, 0, 0.78f, 0.2f, 0.08f), box(u, v, 0, 0.66f, 0.07f, 0.1f)));
+            return edge(Mathf.Max(d, Mathf.Max(0.07f - segment(u, y, 0, 0, 0, 0.38f), 0.07f - segment(u, y, 0, 0, 0.26f, 0.12f))));
+        });
+
+        public static Sprite IconTarget => iconTarget != null ? iconTarget : iconTarget = make(128, (u, v) =>
+        {
+            var d = Mathf.Max(ring(u, v, 0.58f, 0.08f), 0.13f - Mathf.Sqrt(u * u + v * v));
+            d = Mathf.Max(d, Mathf.Max(box(Mathf.Abs(u), v, 0.68f, 0, 0.24f, 0.07f), box(u, Mathf.Abs(v), 0, 0.68f, 0.07f, 0.24f)));
+            return edge(d);
+        });
+
+        private static float segment(float u, float v, float ax, float ay, float bx, float by)
+        {
+            var p = new Vector2(u - ax, v - ay);
+            var d = new Vector2(bx - ax, by - ay);
+            return (p - d * Mathf.Clamp01(Vector2.Dot(p, d) / d.sqrMagnitude)).magnitude;
+        }
+
+        #endregion
+
         /// <summary>Generated white sprite whose alpha is alpha(u, v), u and v in -1..1.</summary>
         private static Sprite make(int size, System.Func<float, float, float> alpha)
         {

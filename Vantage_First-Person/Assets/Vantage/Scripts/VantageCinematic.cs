@@ -14,7 +14,7 @@ namespace Vantage
 
         private static ThirdPersonInput input;
         private static CharacterHealth health;
-        private static Behaviour follow, fader;
+        private static Behaviour follow, fader, crosshair;
 
         public static void Begin()
         {
@@ -24,6 +24,9 @@ namespace Vantage
             if (player != null)
             {
                 input = switchOff(player.GetComponent<ThirdPersonInput>());
+                // Buttons held at that moment would stay held (2026-11-30: the player kept aiming through the ending).
+                var controller = player.GetComponent<ThirdPersonController>();
+                if (controller != null) controller.FireInput = controller.ZoomInput = controller.ScopeInput = false;
                 var health = player.GetComponent<CharacterHealth>();
                 if (health != null && health.IsTakingDamage) { health.IsTakingDamage = false; VantageCinematic.health = health; }
             }
@@ -32,6 +35,7 @@ namespace Vantage
             {
                 follow = switchOff(cam.GetComponent<ThirdPersonCamera>());
                 fader = switchOff(cam.GetComponent<VantageCameraFader>());
+                crosshair = switchOff(cam.GetComponent<Crosshair>());   // its fade stops with the camera: it stayed on screen
             }
             VantageEvents.RaiseCinematicStarted();
         }
@@ -44,6 +48,7 @@ namespace Vantage
             if (health != null) health.IsTakingDamage = true;
             if (follow != null) follow.enabled = true;
             if (fader != null) fader.enabled = true;
+            if (crosshair != null) crosshair.enabled = true;
             forget();
             VantageEvents.RaiseCinematicEnded();
         }
@@ -61,6 +66,7 @@ namespace Vantage
             health = null;
             follow = null;
             fader = null;
+            crosshair = null;
         }
 
         // Play mode can be entered without a domain reload: start every play session without a takeover. A scene

@@ -62,7 +62,7 @@ namespace Vantage
                     Debug.Log($"[Vantage] Fire guard: trigger held, no shot ({gun.Name}): cover {motor.IsInCover} (tall {motor.IsInTallCover}), " +
                               $"wall {motor.IsWeaponBlocked}, hit {motor.IsGettingHit}, changing {motor.IsChangingWeapon}, ready {motor.IsGunReady}, " +
                               $"grounded {motor.IsGrounded}, rolling {motor.IsRolling}, climbing {motor.IsClimbingOrVaulting}, sprint {motor.IsSprinting}, " +
-                              $"grenade {motor.HasGrenadeInHand}, at {transform.position}.");
+                              $"grenade {motor.HasGrenadeInHand}, melee {motor.IsPerformingMelee}, aiming {motor.IsAimingGun}, zoom {motor.IsZooming}, input {controller.FireInput}/{controller.ZoomInput}, facing {Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(motor.AimTarget - transform.position, Vector3.up)):0}, at {transform.position}.");
                 }
                 if (motor.IsInCover && controller.AutoTakeCover)
                 {

@@ -19,6 +19,9 @@ namespace Vantage
     /// and the template's senses off): the tower is quiet on the approach, and nobody walks out of the open entrance
     /// to shoot a player who has just been handed control after the intro. A hit wakes it at once.
     /// </summary>
+    /// Runs before FighterBrain (2026-11-30): that reads its start state in its own Awake, so "stand guard" set from here
+    /// came too late and every soldier began its level searching (wandering, piling up in doorways, aiming at points).
+    [DefaultExecutionOrder(-50)]
     [RequireComponent(typeof(FighterBrain))]
     public class VantageEnemyAggression : MonoBehaviour
     {
@@ -69,6 +72,7 @@ namespace Vantage
         public bool Waiting { get; private set; }
         private bool loggedHighAim;
         private const float LostSightRelease = 1.5f;
+        private const float ChaseAfter = 2f;
         private float turnSince, turnAgainAt, lastSawPlayer = -10f;
         private AIFire fire;
         private CharacterMotor motor;
@@ -95,6 +99,11 @@ namespace Vantage
             var retreat = brain.Retreat;
             retreat.Health = 0f;
             brain.Retreat = retreat;
+
+            // The template's soldiers throw grenades: at this range they all ran from their own (2026-11-30).
+            var grenades = brain.Grenades;
+            grenades.GrenadeCount = 0;
+            brain.Grenades = grenades;
 
             var cover = GetComponent<AICover>();
             if (cover != null)
@@ -127,14 +136,18 @@ namespace Vantage
             if (player == null)
                 return;
 
-            // Diagnostic (2026-11-25): a soldier aiming far above its head while the player isn't up there, once each.
+            // Diagnostic (2026-11-25, also downwards and by angle since 2026-11-30): a soldier on the player's floor aiming
+            // steeply up or down, once each.
             if (!loggedHighAim && motor != null)
             {
                 var eye = VantagePhysics.Eye(actor);
-                if (motor.AimTarget.y > eye.y + 2.5f && VantagePhysics.AimPoint(player).y < eye.y + 1f)
+                var aim = motor.AimTarget - eye;
+                var flat = new Vector2(aim.x, aim.z).magnitude;
+                var sameFloor = Mathf.Abs(player.transform.position.y - transform.position.y) < FloorStep;
+                if (sameFloor && Mathf.Abs(aim.y) > Mathf.Max(0.8f, flat * 0.6f) && (player.transform.position - transform.position).sqrMagnitude > 9f)
                 {
                     loggedHighAim = true;
-                    Debug.Log($"[Vantage] {name} aims high: target {motor.AimTarget:F1}, eye {eye:F1}, threat {(brain.Threat != null ? brain.Threat.name : "none")} at {brain.LastKnownThreatPosition:F1}, waiting {Waiting}, aiming {motor.IsAiming}, moving {motor.IsMoving}.");
+                    Debug.Log($"[Vantage] {name} aims {(aim.y > 0f ? "high" : "low")} ({brain.State}): target {motor.AimTarget:F1}, eye {eye:F1}, threat {(brain.Threat != null ? brain.Threat.name : "none")} at {brain.LastKnownThreatPosition:F1}, waiting {Waiting}, aiming {motor.IsAiming}, moving {motor.IsMoving}.");
                 }
             }
 
@@ -154,10 +167,15 @@ namespace Vantage
             else if (Time.time - lastSawPlayer > LostSightRelease) { releaseTurn(); setWaiting(false); }
             if (sees)
                 attack(player);
-            else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || levels.Hunting))
+            // A soldier that has fought comes after a player it lost (2026-11-30): the template's own search walked it around
+            // the covers instead, so soldiers didn't really fight.
+            else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || levels.Hunting || (engaged && Time.time - lastSawPlayer > ChaseAfter)))
                 hunt(player);
             else if (PatrolPoints != null && PatrolPoints.Count > 1)
                 patrol();
+            // The player is gone (another floor): hold here instead of the template's search (2026-11-30).
+            else if ((brain.State == FighterState.search || brain.State == FighterState.investigate) && Time.time - lastSawPlayer > ChaseAfter)
+                brain.SetIdleAlertedState();
         }
 
         /// <summary>Walks the route back and forth; the next point is ordered on arrival or every few seconds.</summary>
@@ -267,9 +285,24 @@ namespace Vantage
             if (Mathf.Abs(to.y) > FloorTolerance || to.sqrMagnitude > EngageRange * EngageRange)
                 return false;
             var eye = VantagePhysics.Eye(actor);
-            var target = VantagePhysics.AimPoint(player);
-            return !Physics.Linecast(eye, target, out var hit, VantagePhysics.Sight, QueryTriggerInteraction.Ignore)
-                   || hit.transform.IsChildOf(player.transform);
+            // The head counts too, as for the template's own sight and fire (2026-11-30): with only the chest, a desk between
+            // them left the template "seeing" the player and this component not, and the soldier just stood there.
+            return clearLine(eye, VantagePhysics.AimPoint(player), player) || clearLine(eye, VantagePhysics.Eye(player), player);
+        }
+
+        /// <summary>Nothing but people between the two points (a friend in the way doesn't hide the player).</summary>
+        private static bool clearLine(Vector3 from, Vector3 to, BaseActor player)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                if (!Physics.Linecast(from, to, out var hit, VantagePhysics.Sight, QueryTriggerInteraction.Ignore)) return true;
+                var seen = hit.collider.GetComponentInParent<BaseActor>();
+                if (seen == null) return false;
+                if (seen == player) return true;
+                from = hit.point + (to - from).normalized * 0.6f;   // through this one
+                if ((to - from).sqrMagnitude < 0.4f) return true;
+            }
+            return false;
         }
 
         /// <summary>Lock on and fire. Re-issued only when the brain lost the player or every few seconds.</summary>

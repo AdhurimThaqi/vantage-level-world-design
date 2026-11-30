@@ -14,6 +14,24 @@ Entry format:
 
 ---
 
+## 2026-11-30 (4): Soldiers' real cause, the ending, cleanup, final documentation and SOUNDCREA material (Claude session)
+**Asked:** "finalize the documentation for GDD and other documentations … for soundCrea create something i can show her"; then after a test: an `ArgumentOutOfRangeException` in `AISearch.startSearch`, "the end i dont want to hear the helicopter … the aim is still there stuck … improve the design of the end screen … like end credits … achievements … the enemies still have the same issue"; "remove the play tests now, old performance files and everything that we dont need"; "update the readme file at the end"; "can u stop testing with the batch mode? i will do the tests".
+**Done:**
+- Exception: my search filter of (3) read points by an index that is stale after a scene reload; guarded.
+- Soldiers: measured with a probe in a copy of the project (no change to the user's open editor). Baseline: all five L1 soldiers start in `search` (FighterBrain.Awake reads Start.Mode before our Awake), 62 % of the fight in search, 22 shots in 28 s, piled up in a doorway, avoidGrenade from their own grenades. Fixes: execution order, no grenades, no search, `canSee` chest + head past friends.
+- Ending: `VantageEndCredits`, five icons in `VantageUI`, rotor and bed fade out, crosshair off and held aim released in every cinematic, camera sway.
+- Cleanup: Playtests (98 reports, 4 captures of Oct 6), 73 unused pack files (dependency check, editor icons kept), `UnusedAssetsReport.txt`, three stale csproj, the old tower's screenshots. `Playtests/` git-ignored. The world pack, the tower and the Cowboy untouched. `Build/` left.
+- GDD 1.2 (docx + pdf), README, concept revision, CLAUDE.md. SOUNDCREA: `VANTAGE_Audio_Document` (docx + pdf) and `VANTAGE_Sound_Walk.html`.
+- The GDD no longer says every sound is the author's own recording.
+**Verified:** listening page: every button clicked in a browser, no errors, desktop and phone looked at (not heard). Audio Document and GDD pages rendered and looked at. Offline compile 0 errors. Probe runs with the fixes: all soldiers start idle, search 0-2 %, 24-51 shots on L1, no exceptions; also after the asset deletion. The ending rendered and looked at (pictures), no helicopter or bed loop left, crosshair off; the camera sway was changed after that and is compiled only. Batch runs stopped at the user's request. Not played by hand.
+**Open:** the user's test (soldiers, ending, imports after the deletion); a fresh F9 performance capture (the only ones were of the Oct 6 blockout); the sound sources per file; a build.
+
+## 2026-11-30 (3): Soldiers looking up or down and not fighting (root cause in the template); a stronger boss (Claude session)
+**Asked:** "the soldiers still look up or down they dont really fight for some reason and also make the mech a little bit stronger just a bit" (the rest: "its awesome i love it").
+**Done:** Editor.log of the test: every `aims high` soldier had no threat, was moving, and aimed at a floor-level point one floor up. Source: the template's `AISearch` (a soldier that lost the player searches): its points are every cover of the scene on all floors, and it aims at the point on the ground (so also down). The 2026-11-25 fix had only covered our own hunt order. Now: search points on the soldier's floor within 20 m, aimed at chest height; `AIAim` walk/scan/direction aims level (they were measured from the feet and followed slopes; Awake used a position as a direction); a soldier that has fought hunts a player it lost for 2 s instead of searching. Diagnostic extended to low aims and the brain's state; the `Fire guard:` line has more reasons (one unexplained line in the test, on L3 with the rifle). Boss: 1500 -> 1750 HP, damage 11 -> 12, burst every 2.2 -> 2 s, charge every 10 -> 9 s.
+**Verified:** offline compile 0 errors; batch import exit 0, no compile errors. Not played.
+**Open:** Play mode: soldiers on all levels, the difficulty with soldiers that chase, the boss.
+
 ## 2026-11-30 (2): The character's voice (nine ElevenLabs recordings) and no underscore names (Claude session)
 **Asked:** nine texts and mp3s for the character's voice; "use them as they are … make sure the voice is heared clearly and its synced and matched to the gameplay"; "one little thing i dont like is you start the variable name with a underscore".
 **Done:**

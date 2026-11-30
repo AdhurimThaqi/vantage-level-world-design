@@ -1,5 +1,7 @@
 # VANTAGE: Sound Design Project Description (updated draft)
 
+> **Superseded (30 Nov 2026)** by `VANTAGE_Audio_Document` in this folder.
+
 Adhurim Thaqi · I.BA_SOUNDCREA.H2601
 
 > **Draft for you to edit.** This brings the October description in line with the game as it is now. Changes from the PDF are listed at the end. Please rewrite it in your own words before handing it in. The implementation code was written with AI help (Claude); say so in the hand-in.

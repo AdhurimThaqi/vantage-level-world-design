@@ -16,8 +16,7 @@ namespace Vantage
     ///   the "[E]" prompt of whatever console the player stands at;
     /// - top-centre under the level: the goal of the moment (find a weapon, lockdown, reach the helipad …) and the
     ///   coins found, once there is one;
-    /// - full screen: damage flash, low-health vignette, the death screen and the end screen (time, deaths, coins,
-    ///   achievements);
+    /// - full screen: damage flash, low-health vignette and the death screen (the ending is VantageEndCredits);
     /// - the goal arrow (VantageGoalArrow): over the next goal, or at the screen edge pointing to it.
     /// </summary>
     public class VantagePlayerHUD : MonoBehaviour
@@ -35,14 +34,14 @@ namespace Vantage
         private RectTransform canvas, hud;
 
         private TMP_Text hp, ammo, reserve, weapon, levelNumber, levelName, hint, noticeText, bannerTitle, bannerSub, death, deathSub;
-        private TMP_Text prompt, coins, endTitle, endStats, endAgain, warning, grenades, grenadeHint;
+        private TMP_Text prompt, coins, warning, grenades, grenadeHint;
         private int shownGrenades = -1;
         private string shownGrenadeHint;
         private float warningFirstAt = -1f;
 
         /// <summary>The ring warning ("sentries above") is on screen.</summary>
         public bool WarningVisible { get; private set; }
-        private Image hpFill, hpTrail, regenCap, targetFill, targetTrail, flash, vignette, deathBackground, endBackground;
+        private Image hpFill, hpTrail, regenCap, targetFill, targetTrail, flash, vignette, deathBackground;
         private string shownPrompt, shownHint;
         private int shownCoins = -1;
         private float wonAt = -1f;
@@ -115,19 +114,11 @@ namespace Vantage
             noticeUntil = Time.time + 2.2f;
         }
 
-        /// <summary>The end screen: the run's time, deaths, coins and the three achievements (built once).</summary>
+        /// <summary>The ending: the HUD goes, the end credits take over.</summary>
         private void onWon()
         {
             wonAt = Time.time;
-            var total = VantageCoin.Total;
-            var coins = VantageRun.Coins.Count;
-            var time = VantageRun.Elapsed;
-            string mark(bool got) => got ? "EARNED" : "—";
-            endStats.text = VantageUI.Caps(
-                $"Time {(int)(time / 60)}:{(int)(time % 60):00}     Deaths {VantageRun.Deaths}     Coins {coins} / {total}\n\n" +
-                $"All coins  {mark(total > 0 && coins >= total)}\n" +
-                $"No deaths  {mark(VantageRun.Deaths == 0)}\n" +
-                $"Under 15 minutes  {mark(time < 900f)}");
+            VantageEndCredits.Show();
         }
 
         /// <summary>"LEVEL 1 CLEAR · RIFLE UNLOCKED · STAIRS OPEN" → title "LEVEL 1 CLEAR", subtitle the rest.</summary>
@@ -172,7 +163,6 @@ namespace Vantage
                 updatePromptAndCoins();
             }
             updateOverlays(dead);
-            updateEnd();
         }
 
         /// <summary>"[E] Insert the Key" while the player stands at a console; the coin count once one is found.</summary>
@@ -204,15 +194,6 @@ namespace Vantage
                 shownCoins = coins;
                 this.coins.text = coins == 0 ? "" : VantageUI.Caps($"Coins {coins} / {VantageCoin.Total}");
             }
-        }
-
-        private void updateEnd()
-        {
-            var a = wonAt < 0 ? 0f : Mathf.Clamp01((Time.time - wonAt) / 1.2f);
-            endBackground.color = new Color(0, 0, 0, 0.8f * a);
-            endTitle.color = new Color(1, 1, 1, a);
-            endStats.color = new Color(Accent.r, Accent.g, Accent.b, a);
-            endAgain.color = new Color(1, 1, 1, 0.6f * a * (0.6f + 0.4f * Mathf.Sin(Time.time * 3f)));
         }
 
         private void updateHealth()
@@ -532,14 +513,6 @@ namespace Vantage
             deathSub.text = "RESTARTING";
             death.color = deathSub.color = Color.clear;
 
-            // End screen.
-            endBackground = VantageUI.Image(VantageUI.Stretch("End Background", canvas), Color.clear);
-            endTitle = VantageUI.Text(canvas, "End Title", 110, TextAlignmentOptions.Center, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(1600, 130));
-            endTitle.text = VantageUI.Caps("The tower is silent");
-            endStats = VantageUI.Text(canvas, "End Stats", 34, TextAlignmentOptions.Top, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400, 260));
-            endAgain = VantageUI.Text(canvas, "End Again", 26, TextAlignmentOptions.Center, new Vector2(0.5f, 0.18f), Vector2.zero, new Vector2(1000, 40));
-            endAgain.text = VantageUI.Caps("Enter: play again   Esc: main menu");
-            endTitle.color = endStats.color = endAgain.color = Color.clear;
         }
 
         #endregion

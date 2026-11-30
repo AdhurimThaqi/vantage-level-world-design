@@ -402,18 +402,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   IsBoss: 1
   RifleOnly: 1
-  MaxHealth: 1500
+  MaxHealth: 1750
   Speed: 2.2
   EngageRange: 25
   ThinkInterval: 0.2
-  Damage: 11
+  Damage: 12
   BurstShots: 3
   BurstSpacing: 0.12
   WindUp: 0.8
-  FireInterval: 2.2
+  FireInterval: 2
   Accuracy: 0.6
   Range: 35
-  ChargeInterval: 10
+  ChargeInterval: 9
   ChargeWindUp: 1
   ChargeDistance: 8
   ChargeSpeed: 9

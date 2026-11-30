@@ -82,7 +82,7 @@ namespace Vantage.EditorTools
 
                 var r = root.AddComponent<VantageHeavyRobot>();
                 r.IsBoss = boss;
-                r.MaxHealth = boss ? 1500f : 600f;
+                r.MaxHealth = boss ? 1750f : 600f;
                 r.Speed = boss ? 2.2f : 1.6f;
                 r.Damage = boss ? 11f : 9f;
                 r.Model = model;

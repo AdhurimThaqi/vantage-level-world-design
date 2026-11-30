@@ -337,12 +337,26 @@ namespace CoverShooter
 
         #region Behaviour
 
+        // VANTAGE change (2026-11-30): walk, scan and direction aims are level at this height; they were measured from the
+        // feet (soldiers looked down) and followed the walk direction's slope (up or down on ramps and path ends).
+        private const float AimHeight = 1.4f;
+
+        private Vector3 levelAim(Vector3 direction, float distance)
+        {
+            direction.y = 0;
+            if (direction.sqrMagnitude < 0.0001f)
+                direction = transform.forward;
+
+            return transform.position + Vector3.up * AimHeight + direction.normalized * distance;
+        }
+
         private void Awake()
         {
             _actor = GetComponent<BaseActor>();
             _motor = GetComponent<CharacterMotor>();
-            _walkDirection = transform.position;
-            _currentAim = transform.forward;
+            // VANTAGE change (2026-11-30): a position was used as a direction here and a direction as a position.
+            _walkDirection = transform.forward;
+            _currentAim = transform.position + Vector3.up * AimHeight + transform.forward * 8;
 
             _targetHeight = UnityEngine.Random.Range(Target.Min, Target.Max);
             _currentTargetHeight = _targetHeight;
@@ -389,12 +403,12 @@ namespace CoverShooter
             {
                 case AimMode.actor: turn(ref _currentAim, _target.Position + _target.RelativeTopPosition * _currentTargetHeight, _isAimingSlowly); break;
                 case AimMode.position: turn(ref _currentAim, _aim, _isAimingSlowly); break;
-                case AimMode.direction: turn(ref _currentAim, transform.position + _aim * 8, _isAimingSlowly); break;
-                case AimMode.walk: turn(ref _currentAim, transform.position + _walkDirection * 8, _isAimingSlowly); break;
+                case AimMode.direction: turn(ref _currentAim, levelAim(_aim, 8), _isAimingSlowly); break;
+                case AimMode.walk: turn(ref _currentAim, levelAim(_walkDirection, 8), _isAimingSlowly); break;
 
                 case AimMode.scan:
                     var angle = _scanAngle + (_sweepDelta - 0.5f) * _sweepFOV;
-                    var target = transform.position + Util.HorizontalVector(angle) * 100;
+                    var target = levelAim(Util.HorizontalVector(angle), 100);
 
                     if (Mathf.Abs(Mathf.DeltaAngle(Util.HorizontalAngle(_currentAim - transform.position), angle)) > 20)
                         turn(ref _currentAim, target, false);

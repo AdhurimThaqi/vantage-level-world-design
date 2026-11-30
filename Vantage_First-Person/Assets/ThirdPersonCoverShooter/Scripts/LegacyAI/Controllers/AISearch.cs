@@ -140,6 +140,15 @@ namespace CoverShooter
         public void ToSearchAt(SearchPoint point)
         {
             startSearch();
+
+            // VANTAGE change (2026-11-30): a last known position on another floor can't be searched.
+            if (Mathf.Abs(point.Position.y - transform.position.y) > SearchFloor)
+            {
+                _searchPosition = transform.position;
+                _hasSearchDirection = false;
+                return;
+            }
+
             setPoint(addPoint(point));
             _hasBlockDirection = _hasSearchDirection;
             _blockDirection = _searchDirection;
@@ -609,8 +618,9 @@ namespace CoverShooter
         private void walk()
         {
             _wasRunning = false;
-            Message("ToSlowlyAimAt", _point.Position);
-            Message("ToTurnAt", _point.Position);
+            // VANTAGE change (2026-11-30): at chest height (the points lie on the ground: soldiers stared at the floor).
+            Message("ToSlowlyAimAt", _point.Position + Vector3.up * SearchAimHeight);
+            Message("ToTurnAt", _point.Position + Vector3.up * SearchAimHeight);
 
             if (!_hasApproached)
                 Message("ToWalkTo", _point.ApproachPosition);
@@ -627,6 +637,19 @@ namespace CoverShooter
                 Message("ToRunTo", _point.ApproachPosition);
             else
                 Message("ToRunTo", _point.Position);
+        }
+
+        // VANTAGE change (2026-11-30): see startSearch.
+        private const float SearchFloor = 1.5f, SearchRange = 20f, SearchAimHeight = 1.4f;
+
+        private bool isSearchable(Vector3 position)
+        {
+            var vector = position - transform.position;
+            if (Mathf.Abs(vector.y) > SearchFloor)
+                return false;
+
+            vector.y = 0;
+            return vector.sqrMagnitude < SearchRange * SearchRange;
         }
 
         private void startSearch()
@@ -652,6 +675,18 @@ namespace CoverShooter
             {
                 var block = _blockCache.Take();
                 GlobalSearchCache.GeneratedBlocks[i].WriteTo(ref block);
+
+                // VANTAGE change (2026-11-30): the search points are every cover of the scene, on all floors and outside.
+                // Soldiers walked under points of the floor above and aimed at the ceiling. Only this floor, nearby.
+                for (int p = block.Count - 1; p >= 0; p--)
+                    if (block.Indices[p] >= _points.Points.Count || !isSearchable(block.Get(p).Position))   // stale points after a scene reload
+                        block.Investigate(p);
+
+                if (block.Empty)
+                {
+                    _investigatedBlocks.Add(block);
+                    continue;
+                }
 
                 _blocks.Add(block);
             }

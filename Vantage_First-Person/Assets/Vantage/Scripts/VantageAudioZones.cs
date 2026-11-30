@@ -54,8 +54,20 @@ namespace Vantage
         private int candidate = -1;
         private Zone from, to;
 
+        private bool silenced;
+
+        /// <summary>The bed fades out for good (the ending: only the end music is left).</summary>
+        public void Silence(float fade)
+        {
+            silenced = true;
+            VantageAudio.Stop(bed, fade);
+            VantageAudio.Stop(fading, fade);
+            bed = fading = null;
+        }
+
         private void Update()
         {
+            if (silenced) return;
             if (Time.time >= nextPoll)
             {
                 nextPoll = Time.time + Poll;

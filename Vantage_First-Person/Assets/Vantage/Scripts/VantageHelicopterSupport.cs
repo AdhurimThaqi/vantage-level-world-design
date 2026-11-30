@@ -55,6 +55,7 @@ namespace Vantage
         private VantageHeavyRobot boss;
         private Transform heli, mainRotor, tailRotor, muzzle;
         private LineRenderer tracer;
+        private AudioSource rotor;
         private Renderer[] bossRenderers;
         private Vector3 from, away, centre;
         private float spawnedAt = -1f, sweepAt, nextPass = float.MaxValue, nextShot, tracerOff;
@@ -90,7 +91,7 @@ namespace Vantage
             muzzle.localPosition = new Vector3(0f, -0.6f, 3f);
             tracer = buildTracer();
             bossRenderers = boss.GetComponentsInChildren<Renderer>();
-            VantageAudio.PlayLoop(VantageSounds.HeliRotor, heli);
+            rotor = VantageAudio.PlayLoop(VantageSounds.HeliRotor, heli);
             spawnedAt = Time.time;
             Debug.Log("[Vantage] Helicopter support inbound.");
         }
@@ -123,6 +124,7 @@ namespace Vantage
         {
             if (heli == null) return null;
             handedOver = true;
+            VantageAudio.Stop(rotor, VantageExtraction.SoundFade);   // the ending belongs to the music (2026-11-30)
             if (tracer != null) tracer.enabled = false;
             return heli;
         }

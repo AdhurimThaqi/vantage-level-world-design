@@ -110,7 +110,7 @@ Any event without files keeps its placeholder (the synthesised siren, drone hum,
 1. Save the WAVs into `Assets/Audio/<folder>/` with the right names.
 2. In Unity: **Vantage → Audio → Refresh Sound Bank.** It fills every event from the files and sets 3D/2D, loop and group. Its log line tells you which events are still empty.
 3. Fine-tune an event in `Assets/Audio/VantageSoundBank.asset` (volume, pitch range, min/max distance). The refresh keeps your values; it only replaces the clip list.
-4. Press Play. The Console prints `[Vantage] Sound bank: n / 57 events filled (missing: …)`; the Sound Board shows the same in red.
+4. Press Play. The Console prints `[Vantage] Sound bank: n / 67 events filled (missing: …)`; the Sound Board shows the same in red.
 
 ## 5. The mixer
 
