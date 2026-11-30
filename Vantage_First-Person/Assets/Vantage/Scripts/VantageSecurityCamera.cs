@@ -27,15 +27,15 @@ namespace Vantage
 
         public bool Disabled { get; private set; }
 
-        private Quaternion _rest;
-        private float _sweep, _direction = 1f, _seen, _nextCheck;
-        private bool _alarmed;
-        private MaterialPropertyBlock _block;
+        private Quaternion rest;
+        private float sweep, direction = 1f, seen, nextCheck;
+        private bool alarmed;
+        private MaterialPropertyBlock block;
 
         private void Awake()
         {
             if (Head == null) Head = transform;
-            _rest = Head.localRotation;
+            rest = Head.localRotation;
             tint(Watching);
         }
 
@@ -44,7 +44,7 @@ namespace Vantage
 
         private void onAlarm(string source)
         {
-            _alarmed = true;
+            alarmed = true;
             if (!Disabled) tint(Alarmed);
         }
 
@@ -52,24 +52,24 @@ namespace Vantage
         {
             if (Disabled) return;
             var player = VantageEvents.ActivePlayer();
-            if (_alarmed)
+            if (alarmed)
             {
                 // Follows the player once the alarm is on (no more checks).
                 if (player != null) aimAt(VantagePhysics.AimPoint(player), 90f);
                 return;
             }
 
-            _sweep += _direction * SweepSpeed * Time.deltaTime;
-            if (Mathf.Abs(_sweep) > SweepAngle) { _sweep = Mathf.Clamp(_sweep, -SweepAngle, SweepAngle); _direction = -_direction; }
-            Head.localRotation = _rest * Quaternion.Euler(0, _sweep, 0);
+            sweep += direction * SweepSpeed * Time.deltaTime;
+            if (Mathf.Abs(sweep) > SweepAngle) { sweep = Mathf.Clamp(sweep, -SweepAngle, SweepAngle); direction = -direction; }
+            Head.localRotation = rest * Quaternion.Euler(0, sweep, 0);
 
-            if (Time.time < _nextCheck) return;
-            _nextCheck = Time.time + CheckInterval;
-            if (player != null && sees(player)) _seen += CheckInterval;
-            else _seen = 0;
-            if (_seen >= SpotTime)
+            if (Time.time < nextCheck) return;
+            nextCheck = Time.time + CheckInterval;
+            if (player != null && sees(player)) seen += CheckInterval;
+            else seen = 0;
+            if (seen >= SpotTime)
             {
-                _seen = 0;
+                seen = 0;
                 VantageEvents.RaiseAlarm("camera");
             }
         }
@@ -97,7 +97,7 @@ namespace Vantage
             Disabled = true;
             if (Cone != null) Cone.enabled = false;
             tint(Color.black);
-            Head.localRotation = _rest * Quaternion.Euler(25f, _sweep, 0);
+            Head.localRotation = rest * Quaternion.Euler(25f, sweep, 0);
             VantageEvents.RaiseMessage("Camera down");
         }
 
@@ -105,11 +105,11 @@ namespace Vantage
         {
             if (Cone != null) Cone.color = c;
             if (Lens == null) return;
-            _block ??= new MaterialPropertyBlock();
-            Lens.GetPropertyBlock(_block);
-            _block.SetColor("_BaseColor", c * 0.3f);
-            _block.SetColor("_EmissionColor", c * 2f);
-            Lens.SetPropertyBlock(_block);
+            block ??= new MaterialPropertyBlock();
+            Lens.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", c * 0.3f);
+            block.SetColor("_EmissionColor", c * 2f);
+            Lens.SetPropertyBlock(block);
         }
     }
 }

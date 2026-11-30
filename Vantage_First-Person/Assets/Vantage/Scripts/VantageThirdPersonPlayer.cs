@@ -24,33 +24,35 @@ namespace Vantage
         [Tooltip("Regeneration stops at this fraction of max health, so damage taken still matters later.")]
         [Range(0, 1)] public float RegenCap = 0.6f;
 
-        private CharacterMotor _motor;
-        private CharacterHealth _health;
-        private float _previousHealth;
-        private float _lastDamage = -100f, _protectedUntil = -1f;
-        private bool _dead;
+        private CharacterMotor motor;
+        private CharacterHealth health;
+        private float previousHealth;
+        private float lastDamage = -100f, protectedUntil = -1f;
+        private bool dead;
 
         /// <summary>
         /// Time the player last lost health, for the HUD.
         /// </summary>
-        public float LastDamageTime => _lastDamage;
+        public float LastDamageTime => lastDamage;
 
         private void Awake()
         {
-            _motor = GetComponent<CharacterMotor>();
-            _health = GetComponent<CharacterHealth>();
+            motor = GetComponent<CharacterMotor>();
+            health = GetComponent<CharacterHealth>();
             var actor = GetComponent<BaseActor>();
             if (actor != null)
                 actor.Side = Side;
-            if (_health != null)
+            if (health != null)
             {
-                _health.MaxHealth = MaxHealth;
-                _health.Health = MaxHealth;
-                _health.Regeneration = 0f;
-                _health.IsTakingDamage = true;
-                _previousHealth = _health.Health;
+                health.MaxHealth = MaxHealth;
+                health.Health = MaxHealth;
+                health.Regeneration = 0f;
+                health.IsTakingDamage = true;
+                previousHealth = health.Health;
             }
 
+            if (GetComponent<VantageFireGuard>() == null)
+                gameObject.AddComponent<VantageFireGuard>();
             if (GetComponent<VantagePlayerHUD>() == null)
                 gameObject.AddComponent<VantagePlayerHUD>();
             if (GetComponent<VantageGrenades>() == null)
@@ -70,53 +72,53 @@ namespace Vantage
         /// <summary>No damage for a few seconds (restart at a checkpoint), so the player can look around first.</summary>
         public void Protect(float seconds)
         {
-            if (_health == null || seconds <= 0f) return;
-            _protectedUntil = Time.time + seconds;
-            _health.IsTakingDamage = false;
+            if (health == null || seconds <= 0f) return;
+            protectedUntil = Time.time + seconds;
+            health.IsTakingDamage = false;
         }
 
         /// <summary>Alive and below full health (a health kit only takes itself when it helps).</summary>
-        public bool Hurt => !_dead && _health != null && _motor != null && _motor.IsAlive && _health.Health < MaxHealth - 0.5f;
+        public bool Hurt => !dead && health != null && motor != null && motor.IsAlive && health.Health < MaxHealth - 0.5f;
 
         /// <summary>Back to full health (VantageHealthKit).</summary>
         public void Heal()
         {
-            if (_health == null || _dead) return;
-            _health.Health = MaxHealth;
-            _previousHealth = MaxHealth;
+            if (health == null || dead) return;
+            health.Health = MaxHealth;
+            previousHealth = MaxHealth;
         }
 
         /// <summary>True while the restart protection lasts.</summary>
-        public bool Protected => _protectedUntil > 0f;
+        public bool Protected => protectedUntil > 0f;
 
         /// <summary>Ends the protection now (also used by the autoplay bot, which switches this component off).</summary>
         public void EndProtection()
         {
-            if (_protectedUntil <= 0f) return;
-            _protectedUntil = -1f;
+            if (protectedUntil <= 0f) return;
+            protectedUntil = -1f;
             // A camera takeover switches damage off itself and gives it back when it ends.
-            if (_health != null && !VantageCinematic.Active) _health.IsTakingDamage = true;
+            if (health != null && !VantageCinematic.Active) health.IsTakingDamage = true;
         }
 
         private void Update()
         {
-            if (_protectedUntil > 0f && Time.time >= _protectedUntil)
+            if (protectedUntil > 0f && Time.time >= protectedUntil)
                 EndProtection();
 
-            if (_health != null)
+            if (health != null)
             {
-                if (_health.Health < _previousHealth)
-                    _lastDamage = Time.time;
+                if (health.Health < previousHealth)
+                    lastDamage = Time.time;
 
-                if (!_dead && _motor.IsAlive && Time.time - _lastDamage > RegenDelay && _health.Health < MaxHealth * RegenCap)
-                    _health.Health = Mathf.Min(MaxHealth * RegenCap, _health.Health + RegenPerSecond * Time.deltaTime);
+                if (!dead && motor.IsAlive && Time.time - lastDamage > RegenDelay && health.Health < MaxHealth * RegenCap)
+                    health.Health = Mathf.Min(MaxHealth * RegenCap, health.Health + RegenPerSecond * Time.deltaTime);
 
-                _previousHealth = _health.Health;
+                previousHealth = health.Health;
             }
 
-            if (!_dead && !_motor.IsAlive)
+            if (!dead && !motor.IsAlive)
             {
-                _dead = true;
+                dead = true;
                 VantageEvents.RaisePlayerDied("health reached zero", transform.position);
                 VantageAudio.PlayDelayed(VantageSounds.BodyFall, transform.position, VantageKillReporter.BodyFallDelay);
                 Invoke(nameof(restart), RestartDelay);
@@ -128,6 +130,6 @@ namespace Vantage
         /// <summary>
         /// True once the player has died and the restart is pending. The damage flash and death screen are drawn by VantagePlayerHUD.
         /// </summary>
-        public bool IsDead => _dead;
+        public bool IsDead => dead;
     }
 }

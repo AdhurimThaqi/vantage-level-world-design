@@ -31,7 +31,7 @@ namespace Vantage
         public static VantageIntro Instance { get; private set; }
         public bool Playing { get; private set; }
         /// <summary>Seconds since the intro started.</summary>
-        public float Elapsed => Playing ? Time.time - _startTime : _endedAt;
+        public float Elapsed => Playing ? Time.time - startTime : endedAt;
         /// <summary>The soldier walking out in shot 2 (null when there was no open ground in the sentry's view).</summary>
         public VantageDeserter Deserter { get; private set; }
         /// <summary>The sentry's warning shot at the deserter has been fired.</summary>
@@ -69,31 +69,31 @@ namespace Vantage
         };
         private const int FirstStopCaption = 4, PistolCaption = 8;
 
-        private Camera _camera;
-        private Vector3 _endPosition;
-        private Quaternion _endRotation;
-        private float _fov = 60f;
-        private float _startTime, _endedAt;
-        private Vector3 _towerCentre, _p0, _p1;
-        private Vector3 _heading, _across, _fallen;
-        private float _safeRadius;
-        private bool _fromMenu;
+        private Camera cam;
+        private Vector3 endPosition;
+        private Quaternion endRotation;
+        private float fov = 60f;
+        private float startTime, endedAt;
+        private Vector3 towerCentre, p0, p1;
+        private Vector3 heading, across, fallen;
+        private float safeRadius;
+        private bool fromMenu;
         private const float Margin = 4f;
-        private Transform _pistol;
-        private Vector3 _pad;
-        private bool _walking, _killed;
-        private VantageLetterbox _overlay;
+        private Transform pistol;
+        private Vector3 pad;
+        private bool walking, killed;
+        private VantageLetterbox overlay;
         // The swooshes (2026-11-23): each (cut time, volume), its peak on the cut; built once the deserter is placed.
-        private System.Collections.Generic.List<(float at, float volume)> _swooshes;
-        private int _nextSwoosh;
+        private System.Collections.Generic.List<(float at, float volume)> swooshTimes;
+        private int nextSwoosh;
 
         private void Awake() => Instance = this;
 
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            _overlay?.Destroy();
-            _overlay = null;
+            overlay?.Destroy();
+            overlay = null;
         }
 
         private IEnumerator Start()
@@ -106,71 +106,71 @@ namespace Vantage
             if (menu == null)
             {
                 Playing = true;
-                _startTime = Time.time;
+                startTime = Time.time;
                 buildOverlay();   // black at first: covers the one frame the gameplay camera shows
             }
 
             // The player's own camera places itself in its first LateUpdate: that pose is where the intro ends.
             // (One frame, not WaitForEndOfFrame: that never resumes when nothing renders, e.g. in batch mode.)
             yield return null;
-            _camera = Camera.main;
-            if (_camera == null) { finish(false); yield break; }
-            _endPosition = _camera.transform.position;
-            _endRotation = _camera.transform.rotation;
-            _fov = _camera.fieldOfView;
+            cam = Camera.main;
+            if (cam == null) { finish(false); yield break; }
+            endPosition = cam.transform.position;
+            endRotation = cam.transform.rotation;
+            fov = cam.fieldOfView;
             VantageCinematic.Begin();
 
             var levels = VantageTowerLevels.Instance;
-            _towerCentre = levels != null ? levels.TowerArea.center : EntrancePoint;
+            towerCentre = levels != null ? levels.TowerArea.center : EntrancePoint;
             var facing = EntranceFacing; facing.y = 0;
             facing = facing.sqrMagnitude > 0.01f ? facing.normalized : Vector3.back;
-            _p0 = EntrancePoint + facing * 110f + Vector3.up * 40f;
-            _p1 = EntrancePoint + facing * 55f + Vector3.up * 25f;
+            p0 = EntrancePoint + facing * 110f + Vector3.up * 40f;
+            p1 = EntrancePoint + facing * 55f + Vector3.up * 25f;
             if (menu != null)
             {
                 VantageRun.MenuShown = true;
-                yield return menu.Run(_camera, _towerCentre, levels != null ? levels.TowerArea : new Bounds(_towerCentre, Vector3.one * 20f), facing);
-                _p0 = _camera.transform.position;   // the first shot flies on from where the menu left the camera
+                yield return menu.Run(cam, towerCentre, levels != null ? levels.TowerArea : new Bounds(towerCentre, Vector3.one * 20f), facing);
+                p0 = cam.transform.position;   // the first shot flies on from where the menu left the camera
                 VantageRun.StartTime = Time.realtimeSinceStartup;   // the run's clock starts at Play
                 Playing = true;
-                _startTime = Time.time;
+                startTime = Time.time;
                 buildOverlay();
-                _overlay.Cover.color = Color.clear;
-                _fromMenu = true;
+                overlay.Cover.color = Color.clear;
+                fromMenu = true;
             }
             // Outside every wall: the far corner of the tower's footprint, plus room.
-            var area = levels != null ? levels.TowerArea : new Bounds(_towerCentre, Vector3.one * 20f);
-            _safeRadius = 0f;
+            var area = levels != null ? levels.TowerArea : new Bounds(towerCentre, Vector3.one * 20f);
+            safeRadius = 0f;
             foreach (var x in new[] { area.min.x, area.max.x })
                 foreach (var z in new[] { area.min.z, area.max.z })
-                    _safeRadius = Mathf.Max(_safeRadius, new Vector2(x - _towerCentre.x, z - _towerCentre.z).magnitude);
-            _safeRadius += Margin;
+                    safeRadius = Mathf.Max(safeRadius, new Vector2(x - towerCentre.x, z - towerCentre.z).magnitude);
+            safeRadius += Margin;
             foreach (var pickup in FindObjectsByType<WeaponPickup>(FindObjectsSortMode.None))
-                if (pickup.WeaponName == "Pistol") _pistol = pickup.transform;
-            _pad = padTop();
+                if (pickup.WeaponName == "Pistol") pistol = pickup.transform;
+            pad = padTop();
             placeDeserter();
         }
 
         private void Update()
         {
-            if (!Playing || _camera == null) return;
-            var t = Time.time - _startTime;
+            if (!Playing || cam == null) return;
+            var t = Time.time - startTime;
             if (t >= SkipAfter && (Input.anyKeyDown || Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))) { finish(true); return; }
             if (t >= Length) { finish(false); return; }
         }
 
         private void LateUpdate()
         {
-            if (!Playing || _camera == null) return;
-            var t = Time.time - _startTime;
+            if (!Playing || cam == null) return;
+            var t = Time.time - startTime;
             swooshes(t);
             runDeserter(t);
             pose(t, out var position, out var rotation);
-            _camera.transform.SetPositionAndRotation(position, rotation);
+            cam.transform.SetPositionAndRotation(position, rotation);
             // The sentry shot opens wide (the sentry aiming over its shoulder), then zooms in on the deserter for the kill.
-            _camera.fieldOfView = t >= SentryCut && t < BodyCut && Deserter != null
+            cam.fieldOfView = t >= SentryCut && t < BodyCut && Deserter != null
                 ? Mathf.Lerp(SentryWide, sentryZoom(position), zoomAt(t))
-                : _fov;
+                : fov;
             updateOverlay(t);
         }
 
@@ -181,15 +181,15 @@ namespace Vantage
             deserterView(sentry, sentryAt, out var watchAt, out var watch);
             if (t < Shot1)
             {
-                position = Vector3.Lerp(_p0, _p1, Mathf.SmoothStep(0, 1, t / Shot1));
-                rotation = Quaternion.LookRotation(_towerCentre - position);
+                position = Vector3.Lerp(p0, p1, Mathf.SmoothStep(0, 1, t / Shot1));
+                rotation = Quaternion.LookRotation(towerCentre - position);
                 return;
             }
             if (t < SentryCut)
             {
                 var k = Mathf.SmoothStep(0, 1, (t - Shot1) / 2f);
-                position = Vector3.Lerp(_p1, watchAt, k);
-                rotation = Quaternion.Slerp(Quaternion.LookRotation(_towerCentre - _p1), Quaternion.LookRotation(watch - watchAt), k);
+                position = Vector3.Lerp(p1, watchAt, k);
+                rotation = Quaternion.Slerp(Quaternion.LookRotation(towerCentre - p1), Quaternion.LookRotation(watch - watchAt), k);
                 return;
             }
             if (t < BodyCut && Deserter != null)
@@ -217,8 +217,8 @@ namespace Vantage
                 // From the pistol into the player's own camera (both in front of the entrance).
                 pistolView(out var from, out var at);
                 var k = Mathf.SmoothStep(0, 1, (t - ShotPistol) / (Length - ShotPistol));
-                position = Vector3.Lerp(from, _endPosition, k);
-                rotation = Quaternion.Slerp(Quaternion.LookRotation(at - from), _endRotation, k);
+                position = Vector3.Lerp(from, endPosition, k);
+                rotation = Quaternion.Slerp(Quaternion.LookRotation(at - from), endRotation, k);
                 return;
             }
 
@@ -241,18 +241,18 @@ namespace Vantage
         private (float time, Vector3 position, Vector3 look)[] climbStops(Vector3 sentry, Vector3 watchAt, Vector3 watch)
         {
             var levels = VantageTowerLevels.Instance;
-            var pad = _pad;
-            float floor(int n) => levels != null && levels.Levels.Count > n ? levels.Levels[n].FloorY : _towerCentre.y + 4f * n;
-            var entrance = angleOf(_towerCentre + EntranceFacing);
+            var pad = this.pad;
+            float floor(int n) => levels != null && levels.Levels.Count > n ? levels.Levels[n].FloorY : towerCentre.y + 4f * n;
+            var entrance = angleOf(towerCentre + EntranceFacing);
             var slab = angleOf(sentry);
             var middle = Mathf.LerpAngle(entrance, slab, 0.5f);
-            var padRadius = Mathf.Max(_safeRadius, flat(pad - _towerCentre).magnitude + 10f);
-            var centre = new Vector3(_towerCentre.x, 0, _towerCentre.z);
+            var padRadius = Mathf.Max(safeRadius, flat(pad - towerCentre).magnitude + 10f);
+            var centre = new Vector3(towerCentre.x, 0, towerCentre.z);
             pistolView(out var pistolFrom, out var pistolAt);
             bodyView(sentry, watchAt, watch, out var bodyFrom, out var bodyAt);
-            var level1 = (clear(entrance, _safeRadius, floor(0) + 2.2f), centre + Vector3.up * (floor(0) + 1.6f));
-            var level2 = (clear(middle, _safeRadius, floor(1) + 2.2f), centre + Vector3.up * (floor(1) + 1.6f));
-            var level3 = (clear(slab, _safeRadius, floor(2) + 2.8f), Vector3.Lerp(centre + Vector3.up * (floor(2) + 1.6f), sentry, 0.5f));
+            var level1 = (clear(entrance, safeRadius, floor(0) + 2.2f), centre + Vector3.up * (floor(0) + 1.6f));
+            var level2 = (clear(middle, safeRadius, floor(1) + 2.2f), centre + Vector3.up * (floor(1) + 1.6f));
+            var level3 = (clear(slab, safeRadius, floor(2) + 2.8f), Vector3.Lerp(centre + Vector3.up * (floor(2) + 1.6f), sentry, 0.5f));
             var helipad = (clear(angleOf(pad), padRadius, pad.y + 7f), pad);
             // Each stop twice: arrive, hold (the caption is read), move on.
             return new[]
@@ -270,8 +270,8 @@ namespace Vantage
         /// <summary>The pistol from just outside it, looking back past it at the entrance (the entrance if it is gone).</summary>
         private void pistolView(out Vector3 from, out Vector3 at)
         {
-            var p = _pistol != null && _pistol.gameObject.activeInHierarchy ? _pistol.position : EntrancePoint;
-            var outward = flat(p - _towerCentre);
+            var p = pistol != null && pistol.gameObject.activeInHierarchy ? pistol.position : EntrancePoint;
+            var outward = flat(p - towerCentre);
             outward = outward.sqrMagnitude > 0.01f ? outward.normalized : EntranceFacing;
             from = p + outward * 4.5f + Vector3.up * 2.4f;
             at = p + Vector3.up * 0.3f;
@@ -283,9 +283,9 @@ namespace Vantage
         /// </summary>
         private Vector3 around(Vector3 a, Vector3 b, float s)
         {
-            var ra = flat(a - _towerCentre).magnitude;
-            var rb = flat(b - _towerCentre).magnitude;
-            var radius = Mathf.Lerp(ra, rb, s) + Mathf.Max(0f, _safeRadius - Mathf.Min(ra, rb)) * Mathf.Sin(Mathf.PI * s);
+            var ra = flat(a - towerCentre).magnitude;
+            var rb = flat(b - towerCentre).magnitude;
+            var radius = Mathf.Lerp(ra, rb, s) + Mathf.Max(0f, safeRadius - Mathf.Min(ra, rb)) * Mathf.Sin(Mathf.PI * s);
             return orbit(Mathf.LerpAngle(angleOf(a), angleOf(b), s), radius, Mathf.Lerp(a.y, b.y, s));
         }
 
@@ -295,7 +295,7 @@ namespace Vantage
         /// </summary>
         private Vector3 clear(float angle, float radius, float height)
         {
-            var near = orbit(angle, _safeRadius - Margin + 1f, height);
+            var near = orbit(angle, safeRadius - Margin + 1f, height);
             var far = orbit(angle, radius, height);
             var to = far - near;
             if (Physics.SphereCast(near, 0.4f, to.normalized, out var hit, to.magnitude, VantagePhysics.Solid, QueryTriggerInteraction.Ignore))
@@ -306,7 +306,7 @@ namespace Vantage
         /// <summary>The middle of the helipad's top surface (its pivot is not on the pad).</summary>
         private Vector3 padTop()
         {
-            if (Helipad == null) return _towerCentre + Vector3.up * 12f;
+            if (Helipad == null) return towerCentre + Vector3.up * 12f;
             var renderers = Helipad.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return Helipad.position;
             var b = renderers[0].bounds;
@@ -317,12 +317,12 @@ namespace Vantage
         private Vector3 orbit(float angle, float radius, float height)
         {
             var dir = Quaternion.Euler(0, angle, 0) * Vector3.forward;
-            return new Vector3(_towerCentre.x, height, _towerCentre.z) + dir * radius;
+            return new Vector3(towerCentre.x, height, towerCentre.z) + dir * radius;
         }
 
         private float angleOf(Vector3 point)
         {
-            var d = flat(point - _towerCentre);
+            var d = flat(point - towerCentre);
             return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
         }
 
@@ -337,24 +337,24 @@ namespace Vantage
         private void finish(bool skipped)
         {
             if (!Playing) return;
-            _endedAt = Time.time - _startTime;
+            endedAt = Time.time - startTime;
             Playing = false;
             // Skipped early: he still lies out there, the ring's first victim.
             var slab = slabSentry();
             if (slab != null) slab.Glint(0f);
             if (Deserter != null) Deserter.Kill(slab != null ? slab.gameObject : null);
-            if (_camera != null)
+            if (cam != null)
             {
-                _camera.transform.SetPositionAndRotation(_endPosition, _endRotation);
-                _camera.fieldOfView = _fov;
+                cam.transform.SetPositionAndRotation(endPosition, endRotation);
+                cam.fieldOfView = fov;
             }
             VantageCinematic.End();
             // Skipped: one swoosh into the player's camera (played out, the last scheduled one already covers it).
             if (skipped) VantageAudio.SwooshCut(0f);
-            if (Whoosh != null && _camera != null && !VantageAudio.Has(VantageSounds.CamSwoosh)) VantageAudio.PlayClip(Whoosh, _camera.transform.position, "SFX");
-            _overlay?.Destroy();
-            _overlay = null;
-            Finished?.Invoke(skipped, _endedAt);
+            if (Whoosh != null && cam != null && !VantageAudio.Has(VantageSounds.CamSwoosh)) VantageAudio.PlayClip(Whoosh, cam.transform.position, "SFX");
+            overlay?.Destroy();
+            overlay = null;
+            Finished?.Invoke(skipped, endedAt);
         }
 
         /// <summary>
@@ -365,26 +365,26 @@ namespace Vantage
         /// </summary>
         private void swooshes(float t)
         {
-            if (_swooshes == null)
+            if (swooshTimes == null)
             {
                 var tuning = VantageAudio.Tuning;
                 var soft = tuning.SwooshSoftVolume;
                 float cut(float at) => at + tuning.SwooshCutOffset;
                 float move(float start) => start + tuning.SwooshMovePeakAt;
-                _swooshes = new System.Collections.Generic.List<(float at, float volume)>();
-                if (_fromMenu) _swooshes.Add((move(0f), soft));
-                _swooshes.Add((move(Shot1), soft));   // the swing toward the deserter (2026-11-25: it had none)
-                if (Deserter != null) { _swooshes.Add((cut(SentryCut), 1f)); _swooshes.Add((cut(BodyCut), 1f)); }
-                for (int i = 0; i < 4; i++) _swooshes.Add((move(ShotDeserter + i * Beat), soft));
-                _swooshes.Add((move(ShotClimb), soft));
-                _swooshes.Add((move(ShotPistol), 1f));
-                _swooshes.Sort((a, b) => a.at.CompareTo(b.at));
+                swooshTimes = new System.Collections.Generic.List<(float at, float volume)>();
+                if (fromMenu) swooshTimes.Add((move(0f), soft));
+                swooshTimes.Add((move(Shot1), soft));   // the swing toward the deserter (2026-11-25: it had none)
+                if (Deserter != null) { swooshTimes.Add((cut(SentryCut), 1f)); swooshTimes.Add((cut(BodyCut), 1f)); }
+                for (int i = 0; i < 4; i++) swooshTimes.Add((move(ShotDeserter + i * Beat), soft));
+                swooshTimes.Add((move(ShotClimb), soft));
+                swooshTimes.Add((move(ShotPistol), 1f));
+                swooshTimes.Sort((a, b) => a.at.CompareTo(b.at));
             }
             // Started SwooshPeak ahead of its peak (from inside the clip when that is already past).
             var peak = VantageAudio.Tuning.SwooshPeak;
-            while (_nextSwoosh < _swooshes.Count && t >= _swooshes[_nextSwoosh].at - peak)
+            while (nextSwoosh < swooshTimes.Count && t >= swooshTimes[nextSwoosh].at - peak)
             {
-                var s = _swooshes[_nextSwoosh++];
+                var s = swooshTimes[nextSwoosh++];
                 VantageAudio.Swoosh(Mathf.Max(0f, s.at - t), s.volume);
             }
         }
@@ -419,9 +419,9 @@ namespace Vantage
                     || Physics.Linecast(from + head, to + head, VantagePhysics.Solid, QueryTriggerInteraction.Ignore)
                     || Physics.Linecast(eye, from + head, VantagePhysics.Solid, QueryTriggerInteraction.Ignore)
                     || Physics.Linecast(eye, to + head, VantagePhysics.Solid, QueryTriggerInteraction.Ignore)) continue;
-                _heading = flat.normalized;
-                _across = Vector3.Cross(Vector3.up, _heading);
-                Deserter = VantageDeserter.Spawn(levels.SoldierPrefab, from + Vector3.up * 0.05f, _heading);
+                heading = flat.normalized;
+                across = Vector3.Cross(Vector3.up, heading);
+                Deserter = VantageDeserter.Spawn(levels.SoldierPrefab, from + Vector3.up * 0.05f, heading);
                 Debug.Log($"[Vantage] Intro: deserter walks from {from:F1} to {to:F1} ({ring.OutsidePlot(from):F0}–{ring.OutsidePlot(to):F0} m past the plot).");
                 return;
             }
@@ -447,22 +447,22 @@ namespace Vantage
         private void runDeserter(float t)
         {
             if (Deserter == null) return;
-            if (!_walking && t >= WalkAt) { _walking = true; Deserter.Move(0.5f); }
+            if (!walking && t >= WalkAt) { walking = true; Deserter.Move(0.5f); }
             var sentry = slabSentry();
-            if (sentry == null || sentry.IsDead || _killed) return;
+            if (sentry == null || sentry.IsDead || killed) return;
             if (t >= AimAt) sentry.HoldAim(Deserter.AimPoint, 1f);
             sentry.Glint(Mathf.Max(glint(t, WarnAt), glint(t, KillAt)));
             if (!WarningShotFired && t >= WarnAt)
             {
                 WarningShotFired = true;
-                var miss = Deserter.transform.position + _heading * 1.8f + _across * 0.7f;
+                var miss = Deserter.transform.position + heading * 1.8f + across * 0.7f;
                 if (ground(miss, out var dirt)) miss = dirt;
                 sentry.ScriptedShot(miss, true);
                 Deserter.Move(1f);
             }
             if (t >= KillAt)
             {
-                _killed = true;
+                killed = true;
                 sentry.ScriptedShot(Deserter.AimPoint, false);
                 Deserter.Kill(sentry.gameObject);
             }
@@ -478,15 +478,15 @@ namespace Vantage
         {
             if (Deserter == null)
             {
-                position = Vector3.Lerp(_p1, sentryAt, 0.35f);
+                position = Vector3.Lerp(p1, sentryAt, 0.35f);
                 look = sentry;
                 return;
             }
-            if (!_killed) _fallen = Deserter.transform.position;
+            if (!killed) fallen = Deserter.transform.position;
             var chest = Deserter.AimPoint - Deserter.transform.position;
-            position = _fallen + _heading * 6.5f + _across * 2.2f + chest * 1.2f;
+            position = fallen + heading * 6.5f + across * 2.2f + chest * 1.2f;
             if (ground(position, out var floor)) position.y = Mathf.Max(position.y, floor.y + chest.y);
-            look = Vector3.Lerp(_fallen + chest, sentry, 0.35f);
+            look = Vector3.Lerp(fallen + chest, sentry, 0.35f);
         }
 
         /// <summary>
@@ -495,7 +495,7 @@ namespace Vantage
         /// </summary>
         private void sentryShoulder(Vector3 sentry, float zoom, out Vector3 position, out Vector3 target)
         {
-            target = Deserter != null && !_killed ? Deserter.AimPoint : _fallen + (Deserter != null ? (Deserter.AimPoint - Deserter.transform.position) * 0.4f : Vector3.zero);
+            target = Deserter != null && !killed ? Deserter.AimPoint : fallen + (Deserter != null ? (Deserter.AimPoint - Deserter.transform.position) * 0.4f : Vector3.zero);
             var to = flat(target - sentry);
             to = to.sqrMagnitude > 0.01f ? to.normalized : EntranceFacing;
             // Behind and beside it, a little above: in the wide frame the sentry fills the lower corner; zoomed in, only
@@ -503,8 +503,8 @@ namespace Vantage
             // edge. The side with more room is chosen once, as the shot opens (a wall or crate on one side pulled the
             // camera in so close that the sentry fell out of the frame).
             Vector3 want(float side) => sentry - to * 2.1f + Vector3.Cross(Vector3.up, to) * side + Vector3.up * Mathf.Lerp(0.5f, 1.4f, zoom);
-            if (_shoulderSide == 0f) _shoulderSide = room(sentry, want(1f)) >= room(sentry, want(-1f)) ? 1f : -1f;
-            var spot = want(_shoulderSide);
+            if (shoulderSide == 0f) shoulderSide = room(sentry, want(1f)) >= room(sentry, want(-1f)) ? 1f : -1f;
+            var spot = want(shoulderSide);
             var d = spot - sentry;
             position = sentry + d.normalized * Mathf.Min(d.magnitude, room(sentry, spot));
         }
@@ -517,14 +517,14 @@ namespace Vantage
                 ? Mathf.Max(0.4f, hit.distance - 0.3f) : d.magnitude;
         }
 
-        private float _shoulderSide;
+        private float shoulderSide;
 
         private static float zoomAt(float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(ZoomFrom, ZoomTo, t));
 
         /// <summary>The long lens of the sentry shot: the deserter about ShotHeight pixels tall (of 1080), however far.</summary>
         private float sentryZoom(Vector3 from)
         {
-            if (Deserter == null) return _fov;
+            if (Deserter == null) return this.fov;
             var distance = Mathf.Max(1f, Vector3.Distance(from, Deserter.AimPoint));
             var fov = 2f * Mathf.Atan(1.8f * 1080f / ShotHeight / (2f * distance)) * Mathf.Rad2Deg;
             return Mathf.Clamp(fov, MinZoom, SentryWide);
@@ -534,11 +534,11 @@ namespace Vantage
         private void bodyView(Vector3 sentry, Vector3 watchAt, Vector3 watch, out Vector3 position, out Vector3 look)
         {
             if (Deserter == null) { position = watchAt; look = watch; return; }
-            var toSentry = flat(sentry - _fallen);
-            toSentry = toSentry.sqrMagnitude > 0.01f ? toSentry.normalized : -_heading;
-            position = _fallen - toSentry * 4.5f + _across * 1.6f + Vector3.up * 1.7f;
+            var toSentry = flat(sentry - fallen);
+            toSentry = toSentry.sqrMagnitude > 0.01f ? toSentry.normalized : -heading;
+            position = fallen - toSentry * 4.5f + across * 1.6f + Vector3.up * 1.7f;
             if (ground(position, out var floor)) position.y = Mathf.Max(position.y, floor.y + 1.4f);
-            look = _fallen + toSentry * 2.5f + Vector3.up * 0.7f;
+            look = fallen + toSentry * 2.5f + Vector3.up * 0.7f;
         }
 
         #endregion
@@ -561,13 +561,13 @@ namespace Vantage
                 var pts = spawner.Routes[fallbackRoute].Points;
                 return pts[pts.Count / 2] + Vector3.up * 1.4f;
             }
-            return _towerCentre;
+            return towerCentre;
         }
 
         /// <summary>A camera spot looking at `target` from outside the tower: `distance` out and `height` up.</summary>
         private Vector3 framing(Vector3 target, float distance, float height)
         {
-            var outward = target - _towerCentre; outward.y = 0;
+            var outward = target - towerCentre; outward.y = 0;
             if (outward.sqrMagnitude < 0.01f) outward = EntranceFacing;
             return target + outward.normalized * distance + Vector3.up * height;
         }
@@ -577,8 +577,8 @@ namespace Vantage
         /// <summary>The letterbox and subtitles (VantageLetterbox); black at first unless the menu's camera flies on.</summary>
         private void buildOverlay()
         {
-            _overlay = new VantageLetterbox("VANTAGE Intro", 60);
-            _overlay.Cover.color = Color.black;
+            overlay = new VantageLetterbox("VANTAGE Intro", 60);
+            overlay.Cover.color = Color.black;
         }
 
         /// <summary>Which caption shows when: (start, end) per caption, inside its shot.</summary>
@@ -595,10 +595,10 @@ namespace Vantage
 
         private void updateOverlay(float t)
         {
-            if (_overlay == null) return;
+            if (overlay == null) return;
             // Bars slide in over the first half second and out over the last.
-            _overlay.Bars = Mathf.Clamp01(t / 0.5f) * Mathf.Clamp01((Length - t) / 0.6f);
-            _overlay.Cover.color = _fromMenu ? Color.clear : new Color(0, 0, 0, 1f - Mathf.Clamp01(t / 0.8f));
+            overlay.Bars = Mathf.Clamp01(t / 0.5f) * Mathf.Clamp01((Length - t) / 0.6f);
+            overlay.Cover.color = fromMenu ? Color.clear : new Color(0, 0, 0, 1f - Mathf.Clamp01(t / 0.8f));
             var shot = -1;
             for (int i = 0; i < Captions.Length; i++)
             {
@@ -607,7 +607,7 @@ namespace Vantage
             }
             var a = 0f;
             if (shot >= 0) { var (start, end) = captionTime(shot); a = VantageLetterbox.Fade(t, start, end); }
-            _overlay.Subtitle(shot, shot >= 0 ? Kickers[shot] : "", shot >= 0 ? Captions[shot] : "", a, shot == 0);
+            overlay.Subtitle(shot, shot >= 0 ? Kickers[shot] : "", shot >= 0 ? Captions[shot] : "", a, shot == 0);
         }
 
         #endregion

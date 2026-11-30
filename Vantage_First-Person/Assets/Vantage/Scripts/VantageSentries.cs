@@ -27,13 +27,13 @@ namespace Vantage
         public Material TracerMaterial;
         public List<Route> Routes = new List<Route>();
 
-        private static readonly List<VantageSentry> _all = new List<VantageSentry>();
+        private static readonly List<VantageSentry> all = new List<VantageSentry>();
         /// <summary>The sentries of this scene, dead ones included.</summary>
-        public static IReadOnlyList<VantageSentry> All => _all;
+        public static IReadOnlyList<VantageSentry> All => all;
 
         private void Start()
         {
-            _all.Clear();
+            all.Clear();
             if (SoldierPrefab == null) return;
             foreach (var route in Routes)
             {
@@ -49,11 +49,11 @@ namespace Vantage
                 if (reporter != null) reporter.EnemyName = name;
                 var sentry = go.AddComponent<VantageSentry>();
                 sentry.Init(route, TracerMaterial);
-                _all.Add(sentry);
+                all.Add(sentry);
             }
         }
 
-        private void OnDestroy() => _all.Clear();
+        private void OnDestroy() => all.Clear();
 
         private void OnDrawGizmos()
         {

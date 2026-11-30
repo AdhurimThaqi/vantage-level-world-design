@@ -22,10 +22,10 @@ namespace Vantage
         public Color Unlocked = new Color(0.2f, 1f, 0.35f);
         public float TurnTime = 0.4f;
 
-        private Transform _key;
-        private float _turnStart = -1f;
-        private Quaternion _keyStart;
-        private MaterialPropertyBlock _block;
+        private Transform key;
+        private float turnStart = -1f;
+        private Quaternion keyStart;
+        private MaterialPropertyBlock block;
 
         private void Awake() => GetComponent<VantageInteract>().onUsed.AddListener(used);
 
@@ -39,10 +39,10 @@ namespace Vantage
                 go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = KeyMesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = KeyMaterial;
-                _key = go.transform;
-                _keyStart = _key.localRotation;
+                key = go.transform;
+                keyStart = key.localRotation;
             }
-            _turnStart = Time.time;
+            turnStart = Time.time;
             VantageAudio.Play(VantageSounds.KeySlotTurn, transform.position);
             var levels = VantageTowerLevels.Instance;
             if (levels != null && !levels.IsCleared(GateLevel))
@@ -51,13 +51,13 @@ namespace Vantage
 
         private void Update()
         {
-            if (_turnStart < 0) return;
-            var t = Mathf.Clamp01((Time.time - _turnStart) / TurnTime);
-            if (_key != null) _key.localRotation = _keyStart * Quaternion.Euler(0, 0, 90f * Mathf.SmoothStep(0, 1, t));
+            if (turnStart < 0) return;
+            var t = Mathf.Clamp01((Time.time - turnStart) / TurnTime);
+            if (key != null) key.localRotation = keyStart * Quaternion.Euler(0, 0, 90f * Mathf.SmoothStep(0, 1, t));
             if (t >= 1f)
             {
                 tint(Unlocked);
-                _turnStart = -1f;
+                turnStart = -1f;
                 enabled = false;
             }
         }
@@ -66,11 +66,11 @@ namespace Vantage
         {
             if (LampLight != null) LampLight.color = c;
             if (Lamp == null) return;
-            _block ??= new MaterialPropertyBlock();
-            Lamp.GetPropertyBlock(_block);
-            _block.SetColor("_BaseColor", c * 0.3f);
-            _block.SetColor("_EmissionColor", c * 2f);
-            Lamp.SetPropertyBlock(_block);
+            block ??= new MaterialPropertyBlock();
+            Lamp.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", c * 0.3f);
+            block.SetColor("_EmissionColor", c * 2f);
+            Lamp.SetPropertyBlock(block);
         }
     }
 }

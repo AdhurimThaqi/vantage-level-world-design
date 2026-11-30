@@ -30,7 +30,7 @@ namespace Vantage
 
         public static VantageAudio Instance { get; private set; }
 
-        private readonly List<AudioSource> _pool = new List<AudioSource>();
+        private readonly List<AudioSource> pool = new List<AudioSource>();
         /// <summary>A loop from PlayLoop: what it follows, and its bank event and the volume last applied (live volume).</summary>
         private class Loop
         {
@@ -40,15 +40,15 @@ namespace Vantage
             public SoundEvent Event;
             public float Applied;
         }
-        private readonly List<Loop> _loops = new List<Loop>();
-        private readonly Dictionary<string, AudioMixerGroup> _groups = new Dictionary<string, AudioMixerGroup>();
-        private static readonly Dictionary<string, int> _plays = new Dictionary<string, int>();
-        private int _next;
+        private readonly List<Loop> loops = new List<Loop>();
+        private readonly Dictionary<string, AudioMixerGroup> groups = new Dictionary<string, AudioMixerGroup>();
+        private static readonly Dictionary<string, int> plays = new Dictionary<string, int>();
+        private int next;
 
         private void Awake()
         {
             Instance = this;
-            _plays.Clear();
+            plays.Clear();
             var size = Bank != null ? Bank.Tuning.PoolSize : DefaultTuning.PoolSize;
             for (int i = 0; i < size; i++)
             {
@@ -56,7 +56,7 @@ namespace Vantage
                 go.transform.SetParent(transform, false);
                 var s = go.AddComponent<AudioSource>();
                 s.playOnAwake = false;
-                _pool.Add(s);
+                pool.Add(s);
             }
         }
 
@@ -81,12 +81,12 @@ namespace Vantage
 
         private void LateUpdate()
         {
-            for (int i = _loops.Count - 1; i >= 0; i--)
+            for (int i = loops.Count - 1; i >= 0; i--)
             {
-                var l = _loops[i];
-                if (l.Source == null) { _loops.RemoveAt(i); continue; }
+                var l = loops[i];
+                if (l.Source == null) { loops.RemoveAt(i); continue; }
                 // A loop on something that was destroyed ends with it.
-                if (l.Follows && l.Follow == null) { Destroy(l.Source.gameObject); _loops.RemoveAt(i); continue; }
+                if (l.Follows && l.Follow == null) { Destroy(l.Source.gameObject); loops.RemoveAt(i); continue; }
                 if (l.Follow != null) l.Source.transform.position = l.Follow.position;
                 // Live volume (2026-11-25): an event's Volume changed in the Sound Board reaches its playing loop at
                 // once, by the ratio, so a fade or mix the owner applied on top is kept. Owners that set the volume
@@ -166,11 +166,32 @@ namespace Vantage
             AudioListener.volume = mixer != null ? 1f : Setting(MasterKey);
             if (mixer == null) return;
             mixer.SetFloat("MasterVolume", decibels(Setting(MasterKey)));
-            mixer.SetFloat("MusicVolume", decibels(Setting(MusicKey)));
-            var effects = decibels(Setting(EffectsKey));
-            mixer.SetFloat("SfxVolume", effects);
-            mixer.SetFloat("VoiceVolume", effects);
-            mixer.SetFloat("AmbienceVolume", effects);
+            musicSetting = decibels(Setting(MusicKey));
+            effectsSetting = decibels(Setting(EffectsKey));
+            dip();
+        }
+
+        private static float musicSetting, effectsSetting, voiceDip;
+
+        /// <summary>
+        /// Music, effects, soldiers' voices and ambience go down under the player character's voice (0 = not, 1 = by
+        /// Tuning.VoiceDip*), on the volume buses; the mixer asset is untouched. VantageVoice.
+        /// </summary>
+        public static void DipForVoice(float amount)
+        {
+            if (voiceDip == amount) return;
+            voiceDip = amount;
+            if (Instance != null && Instance.Mixer != null) dip();
+        }
+
+        private static void dip()
+        {
+            var mixer = Instance.Mixer;
+            var tuning = Tuning;
+            mixer.SetFloat("MusicVolume", musicSetting + tuning.VoiceDipMusic * voiceDip);
+            mixer.SetFloat("SfxVolume", effectsSetting + tuning.VoiceDipEffects * voiceDip);
+            mixer.SetFloat("VoiceVolume", effectsSetting + tuning.VoiceDipEffects * voiceDip);
+            mixer.SetFloat("AmbienceVolume", effectsSetting + tuning.VoiceDipAmbience * voiceDip);
         }
 
         private static float decibels(float volume) => 20f * Mathf.Log10(Mathf.Max(volume, 0.0001f));
@@ -253,13 +274,13 @@ namespace Vantage
         }
 
         /// <summary>How often the event was requested since the scene loaded (filled or not).</summary>
-        public static int Plays(string name) => name != null && _plays.TryGetValue(name, out var n) ? n : 0;
+        public static int Plays(string name) => name != null && plays.TryGetValue(name, out var n) ? n : 0;
 
         private static void count(string name)
         {
             if (name == null) return;
-            _plays.TryGetValue(name, out var n);
-            _plays[name] = n + 1;
+            plays.TryGetValue(name, out var n);
+            plays[name] = n + 1;
         }
 
         #endregion
@@ -285,18 +306,18 @@ namespace Vantage
         private AudioSource free()
         {
             AudioSource source = null;
-            for (int i = 0; i < _pool.Count && source == null; i++)
+            for (int i = 0; i < pool.Count && source == null; i++)
             {
-                var s = _pool[(_next + i) % _pool.Count];
+                var s = pool[(next + i) % pool.Count];
                 if (!s.isPlaying) source = s;
             }
-            for (int i = 0; i < _pool.Count && source == null; i++)
+            for (int i = 0; i < pool.Count && source == null; i++)
             {
-                var s = _pool[(_next + i) % _pool.Count];
+                var s = pool[(next + i) % pool.Count];
                 if (s.spatialBlend > 0f) source = s;
             }
-            if (source == null) source = _pool[_next % _pool.Count];
-            _next = (_pool.IndexOf(source) + 1) % _pool.Count;
+            if (source == null) source = pool[next % pool.Count];
+            next = (pool.IndexOf(source) + 1) % pool.Count;
             return source;
         }
 
@@ -315,7 +336,7 @@ namespace Vantage
             source.clip = clip;
             source.loop = true;
             source.Play();
-            _loops.Add(new Loop { Source = source, Follow = follow, Follows = follow != null, Event = e, Applied = e != null ? e.Volume : 0f });
+            loops.Add(new Loop { Source = source, Follow = follow, Follows = follow != null, Event = e, Applied = e != null ? e.Volume : 0f });
             return source;
         }
 
@@ -336,11 +357,11 @@ namespace Vantage
         private AudioMixerGroup group(string name)
         {
             if (Mixer == null || string.IsNullOrEmpty(name)) return null;
-            if (_groups.TryGetValue(name, out var g)) return g;
+            if (groups.TryGetValue(name, out var g)) return g;
             g = null;
             foreach (var match in Mixer.FindMatchingGroups(name))
                 if (match.name == name) { g = match; break; }
-            _groups[name] = g;
+            groups[name] = g;
             return g;
         }
 

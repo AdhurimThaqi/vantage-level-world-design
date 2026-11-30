@@ -21,12 +21,12 @@ namespace Vantage
         /// <summary>Coins in the level, collected or not.</summary>
         public static int Total => all.Count;
 
-        private Vector3 _home;
+        private Vector3 home;
 
         private void Awake()
         {
             all.Add(this);
-            _home = transform.position;
+            home = transform.position;
             GetComponent<SphereCollider>().isTrigger = true;
         }
 
@@ -40,7 +40,7 @@ namespace Vantage
         private void Update()
         {
             transform.Rotate(Vector3.up, SpinSpeed * Time.deltaTime, Space.World);
-            transform.position = _home + Vector3.up * (Mathf.Sin(Time.time * 2.4f) * BobHeight);
+            transform.position = home + Vector3.up * (Mathf.Sin(Time.time * 2.4f) * BobHeight);
         }
 
         private void OnTriggerEnter(Collider other)

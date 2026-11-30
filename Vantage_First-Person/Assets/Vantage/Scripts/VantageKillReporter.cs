@@ -13,20 +13,20 @@ namespace Vantage
         /// <summary>Seconds from the death to the body hitting the ground (BODY_Fall).</summary>
         public static float BodyFallDelay => VantageAudio.Tuning.BodyFallDelay;
 
-        private CharacterHealth _health;
-        private bool _reported;
+        private CharacterHealth health;
+        private bool reported;
 
         private void Awake()
         {
-            _health = GetComponent<CharacterHealth>();
+            health = GetComponent<CharacterHealth>();
         }
 
         private void Update()
         {
-            if (_reported || _health.Health > 0)
+            if (reported || health.Health > 0)
                 return;
 
-            _reported = true;
+            reported = true;
             VantageEvents.RaiseEnemyKilled(EnemyName, transform.position);
             VantageAudio.PlayDelayed(VantageSounds.BodyFall, transform.position, BodyFallDelay);
         }

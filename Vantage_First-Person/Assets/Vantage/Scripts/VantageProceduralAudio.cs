@@ -27,19 +27,19 @@ namespace Vantage
 
         private const int Rate = 22050;
 
-        private AudioSource _source;
-        private bool _followsDrones;
-        private float _nextCheck;
-        private float _targetVolume;
+        private AudioSource source;
+        private bool followsDrones;
+        private float nextCheck;
+        private float targetVolume;
 
         private void Awake()
         {
             var source = GetComponent<AudioSource>();
-            _source = source;
+            this.source = source;
             // A drone's own hum is stopped by the drone when it dies. A free-standing hum (the "drones upstairs"
             // guidance sound) must not keep playing after those drones are dead.
-            _followsDrones = Sound == Kind.DroneHum && SilenceWhenNoDroneWithin > 0 && GetComponentInParent<VantageDrone>() == null;
-            _targetVolume = Volume;
+            followsDrones = Sound == Kind.DroneHum && SilenceWhenNoDroneWithin > 0 && GetComponentInParent<VantageDrone>() == null;
+            targetVolume = Volume;
             source.clip = Create(Sound, GetInstanceID());
             source.loop = true;
             source.playOnAwake = true;
@@ -56,17 +56,17 @@ namespace Vantage
 
         private void Update()
         {
-            if (!_followsDrones)
+            if (!followsDrones)
                 return;
 
             // Level 2 drones are generated at runtime, so look them up instead of wiring them in.
-            if (Time.time >= _nextCheck)
+            if (Time.time >= nextCheck)
             {
-                _nextCheck = Time.time + 0.5f;
-                _targetVolume = VantageDrone.AnyAliveNear(transform.position, SilenceWhenNoDroneWithin, SameFloorHeight) ? Volume : 0f;
+                nextCheck = Time.time + 0.5f;
+                targetVolume = VantageDrone.AnyAliveNear(transform.position, SilenceWhenNoDroneWithin, SameFloorHeight) ? Volume : 0f;
             }
 
-            _source.volume = Mathf.MoveTowards(_source.volume, _targetVolume, Volume * Time.deltaTime / 2f);
+            source.volume = Mathf.MoveTowards(source.volume, targetVolume, Volume * Time.deltaTime / 2f);
         }
 
         public static AudioClip Create(Kind kind, int seed)

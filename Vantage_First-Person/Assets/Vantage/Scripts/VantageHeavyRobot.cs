@@ -55,18 +55,18 @@ namespace Vantage
         public AudioClip DeathSound;
 
         public bool IsDead { get; private set; }
-        public float Health => _health != null ? _health.Health : 0f;
+        public float Health => health != null ? health.Health : 0f;
 
-        private CharacterHealth _health;
-        private NavMeshAgent _agent;
-        private BaseActor _target;
-        private bool _alerted, _canSee;
-        private Vector3 _lastKnown;
-        private float _nextThink, _nextBurst, _windUpStart = -1f, _nextShotInBurst, _tracerOff, _nextMessage;
-        private int _shotsLeft;
-        private float _nextCharge, _chargeWindUp = -1f, _chargeLeft;
-        private float _wallClearance = -1f;
-        private int _explosionFrame = -1;
+        private CharacterHealth health;
+        private NavMeshAgent agent;
+        private BaseActor target;
+        private bool alerted, canSee;
+        private Vector3 lastKnown;
+        private float nextThink, nextBurst, windUpStart = -1f, nextShotInBurst, tracerOff, nextMessage;
+        private int shotsLeft;
+        private float nextCharge, chargeWindUp = -1f, chargeLeft;
+        private float neededClearance = -1f;
+        private int explosionFrame = -1;
 
         [Tooltip("Share of a grenade's damage that gets through the armour (2026-11-25: grenades hurt the robots too).")]
         [Range(0f, 1f)] public float ExplosionDamage = 0.6f;
@@ -76,23 +76,23 @@ namespace Vantage
         public float WallMargin = 0.3f;
         [Tooltip("Radius the NavMesh was baked with (the soldiers' body): its edges are already this far from walls.")]
         public float BakedAgentRadius = 0.3f;
-        private Vector3 _chargeDir;
-        private bool _chargeHit;
-        private float _diedAt = -1f;
-        private Quaternion _deathFrom;
-        private Vector3 _deathPos;
-        private Material _eyeMaterial;
-        private float _shownCharge = -1f;
+        private Vector3 chargeDir;
+        private bool chargeHit;
+        private float diedAt = -1f;
+        private Quaternion deathFrom;
+        private Vector3 deathPos;
+        private Material eyeMaterial;
+        private float shownCharge = -1f;
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         private static readonly int SpeedParam = Animator.StringToHash("Speed"), DieParam = Animator.StringToHash("Die");
 
-        public bool Engaging => !IsDead && _canSee;
+        public bool Engaging => !IsDead && canSee;
 
         // The helicopter in the boss fight (VantageHelicopterSupport, 2026-11-16).
-        private Transform _distraction;
-        private float _distractedUntil;
+        private Transform distraction;
+        private float distractedUntil;
         /// <summary>Turned to the helicopter: fires at it, not at the player, and doesn't charge.</summary>
-        public bool Distracted => !IsDead && _distraction != null && Time.time < _distractedUntil;
+        public bool Distracted => !IsDead && distraction != null && Time.time < distractedUntil;
         /// <summary>Damage taken from the helicopter so far (for the bot).</summary>
         public float SupportDamageTaken { get; private set; }
         /// <summary>Bursts fired at the helicopter (for the bot).</summary>
@@ -102,10 +102,10 @@ namespace Vantage
         public void Distract(Transform by, float seconds)
         {
             if (IsDead || by == null) return;
-            _distraction = by;
-            _distractedUntil = Time.time + seconds;
-            _windUpStart = -1f;
-            if (_chargeWindUp >= 0) { _chargeWindUp = -1f; setEye(0f); if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = false; }
+            distraction = by;
+            distractedUntil = Time.time + seconds;
+            windUpStart = -1f;
+            if (chargeWindUp >= 0) { chargeWindUp = -1f; setEye(0f); if (agent != null && agent.isOnNavMesh) agent.isStopped = false; }
         }
 
         /// <summary>
@@ -114,32 +114,32 @@ namespace Vantage
         /// </summary>
         public float SupportDamage(float amount, float floorFraction, Vector3 at)
         {
-            if (IsDead || _health == null) return 0f;
-            var dealt = Mathf.Min(amount, Mathf.Max(0f, _health.Health - MaxHealth * Mathf.Clamp01(floorFraction)));
+            if (IsDead || health == null) return 0f;
+            var dealt = Mathf.Min(amount, Mathf.Max(0f, health.Health - MaxHealth * Mathf.Clamp01(floorFraction)));
             if (dealt <= 0f) return 0f;
-            _health.Deal(dealt);
+            health.Deal(dealt);
             SupportDamageTaken += dealt;
-            if (Time.time >= _nextHitSound)
+            if (Time.time >= nextHitSound)
             {
-                _nextHitSound = Time.time + VantageAudio.Tuning.RobotHitGap;
+                nextHitSound = Time.time + VantageAudio.Tuning.RobotHitGap;
                 VantageAudio.Play(VantageSounds.RobotHit, at);
             }
             if (HitEffect != null) Destroy(Instantiate(HitEffect, at, Quaternion.identity), 3f);
             return dealt;
         }
 
-        private AudioSource _servo;
+        private AudioSource servoLoop;
 
         /// <summary>The servo loop while it walks (the boss lower and slower).</summary>
         private void servo()
         {
-            var moving = _chargeLeft > 0 || (_agent != null && _agent.enabled && _agent.velocity.sqrMagnitude > 0.04f);
-            if (moving && _servo == null)
+            var moving = chargeLeft > 0 || (agent != null && agent.enabled && agent.velocity.sqrMagnitude > 0.04f);
+            if (moving && servoLoop == null)
             {
-                _servo = VantageAudio.PlayLoop(VantageSounds.RobotServo, transform);
-                if (_servo != null && IsBoss) _servo.pitch *= VantageAudio.Tuning.BossServoPitch;
+                servoLoop = VantageAudio.PlayLoop(VantageSounds.RobotServo, transform);
+                if (servoLoop != null && IsBoss) servoLoop.pitch *= VantageAudio.Tuning.BossServoPitch;
             }
-            else if (!moving && _servo != null) { VantageAudio.Stop(_servo, VantageAudio.Tuning.ServoFade); _servo = null; }
+            else if (!moving && servoLoop != null) { VantageAudio.Stop(servoLoop, VantageAudio.Tuning.ServoFade); servoLoop = null; }
         }
 
         /// <summary>The robots in the scene (the L3 robot, the boss): read by the HUD's health bar (VantageBossBar).</summary>
@@ -149,16 +149,16 @@ namespace Vantage
 
         private void Awake()
         {
-            _health = GetComponent<CharacterHealth>();
-            _health.MaxHealth = MaxHealth;
-            _health.Health = MaxHealth;
-            _agent = GetComponent<NavMeshAgent>();
-            if (_agent != null) { _agent.speed = Speed; _agent.stoppingDistance = 6f; }
-            if (Eye != null && Eye.material.HasProperty(EmissionColor)) _eyeMaterial = Eye.material;
+            health = GetComponent<CharacterHealth>();
+            health.MaxHealth = MaxHealth;
+            health.Health = MaxHealth;
+            agent = GetComponent<NavMeshAgent>();
+            if (agent != null) { agent.speed = Speed; agent.stoppingDistance = 6f; }
+            if (Eye != null && Eye.material.HasProperty(EmissionColor)) eyeMaterial = Eye.material;
             if (Tracer != null) Tracer.enabled = false;
             ForwardChildHits();
-            _nextBurst = Time.time + 1.5f;
-            _nextCharge = Time.time + ChargeInterval * 0.5f;
+            nextBurst = Time.time + 1.5f;
+            nextCharge = Time.time + ChargeInterval * 0.5f;
             setEye(0f);
         }
 
@@ -174,47 +174,47 @@ namespace Vantage
         {
             if (IsDead) { collapse(); return; }
             if (VantageCinematic.Active) { hold(); return; }
-            if (_held) resume();
-            if (Tracer != null && Tracer.enabled && Time.time > _tracerOff) Tracer.enabled = false;
-            if (Animator != null) Animator.SetFloat(SpeedParam, _chargeLeft > 0 ? ChargeSpeed : _agent != null && _agent.enabled ? _agent.velocity.magnitude : 0f);
+            if (held) resume();
+            if (Tracer != null && Tracer.enabled && Time.time > tracerOff) Tracer.enabled = false;
+            if (Animator != null) Animator.SetFloat(SpeedParam, chargeLeft > 0 ? ChargeSpeed : agent != null && agent.enabled ? agent.velocity.magnitude : 0f);
 
-            if (Time.time >= _nextThink)
+            if (Time.time >= nextThink)
             {
-                _nextThink = Time.time + ThinkInterval;
+                nextThink = Time.time + ThinkInterval;
                 think();
                 servo();
             }
-            if (_target == null) return;
+            if (target == null) return;
 
             if (IsBoss && charge()) return;
-            face(Distracted ? _distraction.position : _canSee ? _target.transform.position : _lastKnown);
+            face(Distracted ? distraction.position : canSee ? target.transform.position : lastKnown);
             shoot();
         }
 
-        private bool _held;
-        private float _nextHitSound;
+        private bool held;
+        private float nextHitSound;
 
         /// <summary>A cutscene has the camera (the boss reveal): stand still, no shots, no charge; the eye is the cutscene's.</summary>
         private void hold()
         {
-            if (_held) return;
-            _held = true;
-            if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = true;
+            if (held) return;
+            held = true;
+            if (agent != null && agent.isOnNavMesh) agent.isStopped = true;
             if (Animator != null) Animator.SetFloat(SpeedParam, 0f);
-            if (_servo != null) { VantageAudio.Stop(_servo, VantageAudio.Tuning.ServoFade); _servo = null; }
-            _shotsLeft = 0;
-            _windUpStart = -1f;
-            _chargeLeft = 0f;
-            _chargeWindUp = -1f;
+            if (servoLoop != null) { VantageAudio.Stop(servoLoop, VantageAudio.Tuning.ServoFade); servoLoop = null; }
+            shotsLeft = 0;
+            windUpStart = -1f;
+            chargeLeft = 0f;
+            chargeWindUp = -1f;
         }
 
         /// <summary>Back from a cutscene: a moment before the first burst and the first charge.</summary>
         private void resume()
         {
-            _held = false;
+            held = false;
             setEye(0f);
-            _nextBurst = Mathf.Max(_nextBurst, Time.time + 1.5f);
-            _nextCharge = Mathf.Max(_nextCharge, Time.time + ChargeInterval * 0.5f);
+            nextBurst = Mathf.Max(nextBurst, Time.time + 1.5f);
+            nextCharge = Mathf.Max(nextCharge, Time.time + ChargeInterval * 0.5f);
         }
 
         /// <summary>The eye's glow, 0..1 (the boss reveal flares it when the machine roars).</summary>
@@ -224,30 +224,30 @@ namespace Vantage
         private void think()
         {
             var player = VantageEvents.ActivePlayer();
-            _target = player;
-            if (player == null) { _canSee = false; return; }
+            target = player;
+            if (player == null) { canSee = false; return; }
             var eye = Eye != null ? Eye.transform.position : transform.position + Vector3.up * 1.6f;
             var aim = VantagePhysics.AimPoint(player);
             var to = aim - eye;
-            _canSee = to.sqrMagnitude < EngageRange * EngageRange
+            canSee = to.sqrMagnitude < EngageRange * EngageRange
                       && (!Physics.Linecast(eye, aim, out var hit, VantagePhysics.Sight, QueryTriggerInteraction.Ignore)
                           || hit.transform.IsChildOf(player.transform));
-            if (_canSee) { _alerted = true; _lastKnown = player.transform.position; }
-            if (_agent == null || !_agent.isOnNavMesh || _chargeLeft > 0) return;
+            if (canSee) { alerted = true; lastKnown = player.transform.position; }
+            if (agent == null || !agent.isOnNavMesh || chargeLeft > 0) return;
             // Walks up to firing range of where the player was last seen; stands still while it has them in sight.
-            _agent.isStopped = !_alerted || (_canSee && to.magnitude < EngageRange * 0.6f);
-            if (_agent.isStopped) return;
-            if (!IsBoss) { _agent.SetDestination(_lastKnown); return; }
+            agent.isStopped = !alerted || (canSee && to.magnitude < EngageRange * 0.6f);
+            if (agent.isStopped) return;
+            if (!IsBoss) { agent.SetDestination(lastKnown); return; }
             // The boss is much wider than its agent: it only goes where its whole body fits (2026-11-25: it followed
             // the player to the L3 exit and stood half inside the tower's wall).
-            if (roomyPointToward(_lastKnown, out var goal)) _agent.SetDestination(goal);
-            else _agent.isStopped = true;
+            if (roomyPointToward(lastKnown, out var goal)) agent.SetDestination(goal);
+            else agent.isStopped = true;
         }
 
         /// <summary>Boss: half its model's width beyond what the baked NavMesh edge already keeps from walls.</summary>
         private float wallClearance()
         {
-            if (_wallClearance >= 0f) return _wallClearance;
+            if (neededClearance >= 0f) return neededClearance;
             var root = Model != null ? Model : transform;
             var half = 0f;
             foreach (var r in root.GetComponentsInChildren<Renderer>())
@@ -256,8 +256,8 @@ namespace Vantage
                 var e = r.bounds.max - transform.position; var f = transform.position - r.bounds.min;
                 half = Mathf.Max(half, Mathf.Max(Mathf.Max(e.x, e.z), Mathf.Max(f.x, f.z)));
             }
-            _wallClearance = Mathf.Max(0f, half * 0.75f - BakedAgentRadius) + WallMargin;
-            return _wallClearance;
+            neededClearance = Mathf.Max(0f, half * 0.75f - BakedAgentRadius) + WallMargin;
+            return neededClearance;
         }
 
         private bool fits(Vector3 at)
@@ -294,28 +294,28 @@ namespace Vantage
         /// <summary>Telegraphed burst: the eye charges for WindUp seconds, then BurstShots rounds.</summary>
         private void shoot()
         {
-            if (_shotsLeft > 0)
+            if (shotsLeft > 0)
             {
-                if (Time.time >= _nextShotInBurst) { fire(); _shotsLeft--; _nextShotInBurst = Time.time + BurstSpacing; }
-                if (_shotsLeft == 0) setEye(0f);
+                if (Time.time >= nextShotInBurst) { fire(); shotsLeft--; nextShotInBurst = Time.time + BurstSpacing; }
+                if (shotsLeft == 0) setEye(0f);
                 return;
             }
-            if ((!_canSee && !Distracted) || Time.time < _nextBurst) { _windUpStart = -1f; setEye(0f); return; }
-            if (_windUpStart < 0) { _windUpStart = Time.time; VantageAudio.Play(VantageSounds.RobotTelegraph, transform.position); }
-            var charge = (Time.time - _windUpStart) / Mathf.Max(0.01f, WindUp);
+            if ((!canSee && !Distracted) || Time.time < nextBurst) { windUpStart = -1f; setEye(0f); return; }
+            if (windUpStart < 0) { windUpStart = Time.time; VantageAudio.Play(VantageSounds.RobotTelegraph, transform.position); }
+            var charge = (Time.time - windUpStart) / Mathf.Max(0.01f, WindUp);
             setEye(charge);
             if (charge < 1f) return;
-            _windUpStart = -1f;
-            _shotsLeft = BurstShots;
+            windUpStart = -1f;
+            shotsLeft = BurstShots;
             if (Distracted) ShotsAtDistraction++;
-            _nextShotInBurst = Time.time;
-            _nextBurst = Time.time + FireInterval * Random.Range(0.85f, 1.15f);
+            nextShotInBurst = Time.time;
+            nextBurst = Time.time + FireInterval * Random.Range(0.85f, 1.15f);
         }
 
         private void fire()
         {
             var origin = Muzzle != null ? Muzzle.position : transform.position + Vector3.up * 1.4f;
-            var point = Distracted ? _distraction.position : VantagePhysics.AimPoint(_target);
+            var point = Distracted ? distraction.position : VantagePhysics.AimPoint(this.target);
             var distance = Vector3.Distance(origin, point);
             var chance = Accuracy * Mathf.Clamp01(1.3f - distance / Range);
             var target = Random.value < chance ? point : point + Random.onUnitSphere * Random.Range(0.6f, 1.4f);
@@ -337,7 +337,7 @@ namespace Vantage
                 Tracer.enabled = true;
                 Tracer.SetPosition(0, origin);
                 Tracer.SetPosition(1, end);
-                _tracerOff = Time.time + 0.06f;
+                tracerOff = Time.time + 0.06f;
             }
             if (MuzzleFlash != null && Muzzle != null)
                 Destroy(Instantiate(MuzzleFlash, Muzzle.position, Muzzle.rotation, Muzzle), 1.5f);
@@ -349,48 +349,48 @@ namespace Vantage
         /// <summary>Boss only: wind-up (eye full red, standing still), then a dash at the player. True while charging.</summary>
         private bool charge()
         {
-            if (_chargeLeft > 0)
+            if (chargeLeft > 0)
             {
                 var step = ChargeSpeed * Time.deltaTime;
-                _chargeLeft -= step;
-                var next = transform.position + _chargeDir * step;
+                chargeLeft -= step;
+                var next = transform.position + chargeDir * step;
                 if (IsBoss && !fits(next))
                 {
                     // The wall ahead ends the charge here, before the model reaches it.
-                    _chargeLeft = 0f;
+                    chargeLeft = 0f;
                     setEye(0f);
-                    if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = false;
+                    if (agent != null && agent.isOnNavMesh) agent.isStopped = false;
                     return true;
                 }
-                if (_agent != null && _agent.isOnNavMesh) _agent.Move(_chargeDir * step);
+                if (agent != null && agent.isOnNavMesh) agent.Move(chargeDir * step);
                 else transform.position = next;
-                var player = _target;
-                if (!_chargeHit && player != null && Vector3.Distance(player.transform.position, transform.position) < 1.8f)
+                var player = target;
+                if (!chargeHit && player != null && Vector3.Distance(player.transform.position, transform.position) < 1.8f)
                 {
-                    _chargeHit = true;
+                    chargeHit = true;
                     var health = CharacterHealth.Get(player.gameObject);
                     if (health != null) health.Deal(ChargeDamage);
                 }
-                if (_chargeLeft <= 0) { setEye(0f); if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = false; }
+                if (chargeLeft <= 0) { setEye(0f); if (agent != null && agent.isOnNavMesh) agent.isStopped = false; }
                 return true;
             }
-            if (_chargeWindUp >= 0)
+            if (chargeWindUp >= 0)
             {
                 setEye(1f);
-                face(_target.transform.position);
-                if (Time.time - _chargeWindUp < ChargeWindUp) return true;
-                _chargeWindUp = -1f;
-                _chargeDir = _target.transform.position - transform.position; _chargeDir.y = 0; _chargeDir.Normalize();
-                _chargeLeft = ChargeDistance;
-                _chargeHit = false;
-                _nextCharge = Time.time + ChargeInterval;
+                face(target.transform.position);
+                if (Time.time - chargeWindUp < ChargeWindUp) return true;
+                chargeWindUp = -1f;
+                chargeDir = target.transform.position - transform.position; chargeDir.y = 0; chargeDir.Normalize();
+                chargeLeft = ChargeDistance;
+                chargeHit = false;
+                nextCharge = Time.time + ChargeInterval;
                 return true;
             }
-            if (_canSee && !Distracted && _shotsLeft == 0 && Time.time >= _nextCharge)
+            if (canSee && !Distracted && shotsLeft == 0 && Time.time >= nextCharge)
             {
-                _chargeWindUp = Time.time;
-                _windUpStart = -1f;
-                if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = true;
+                chargeWindUp = Time.time;
+                windUpStart = -1f;
+                if (agent != null && agent.isOnNavMesh) agent.isStopped = true;
                 VantageEvents.RaiseMessage("It's charging!");
                 return true;
             }
@@ -400,10 +400,10 @@ namespace Vantage
         private void setEye(float charge)
         {
             charge = Mathf.Clamp01(charge);
-            if (charge == _shownCharge) return;
-            _shownCharge = charge;
+            if (charge == shownCharge) return;
+            shownCharge = charge;
             var glow = Color.Lerp(new Color(1f, 0.25f, 0.1f), IsBoss ? new Color(1f, 0.05f, 0.02f) : new Color(1f, 0.95f, 0.6f), charge);
-            if (_eyeMaterial != null) _eyeMaterial.SetColor(EmissionColor, glow * (2f + charge * 6f));
+            if (eyeMaterial != null) eyeMaterial.SetColor(EmissionColor, glow * (2f + charge * 6f));
             if (EyeLight != null) { EyeLight.color = glow; EyeLight.intensity = 1f + charge * 4f; }
         }
 
@@ -416,35 +416,35 @@ namespace Vantage
             if (attacker != null && attacker.Side == VantageTowerLevels.EnemySide) return;
             if (attacker != null)
             {
-                _alerted = true;
-                _lastKnown = attacker.transform.position;
+                alerted = true;
+                lastKnown = attacker.transform.position;
             }
             var explosion = hit.Type == HitType.Explosion;
             if (explosion)
             {
                 // One explosion reaches every collider of the model: it counts once, through the armour at a share.
-                if (Time.frameCount == _explosionFrame) return;
-                _explosionFrame = Time.frameCount;
+                if (Time.frameCount == explosionFrame) return;
+                explosionFrame = Time.frameCount;
                 hit.Damage *= ExplosionDamage;
             }
             if (RifleOnly && !explosion && pistolRound(hit, attacker))
             {
                 VantageAudio.Play(VantageSounds.RobotDeflect, hit.Position);
-                if (Time.time >= _nextMessage)
+                if (Time.time >= nextMessage)
                 {
-                    _nextMessage = Time.time + 2f;
+                    nextMessage = Time.time + 2f;
                     VantageEvents.RaiseMessage("You need a better gun");
                 }
                 return;
             }
-            _health.Deal(hit.Damage);
-            if (Time.time >= _nextHitSound)
+            health.Deal(hit.Damage);
+            if (Time.time >= nextHitSound)
             {
-                _nextHitSound = Time.time + VantageAudio.Tuning.RobotHitGap;   // the rifle fires fast: one armour clank per gap
+                nextHitSound = Time.time + VantageAudio.Tuning.RobotHitGap;   // the rifle fires fast: one armour clank per gap
                 VantageAudio.Play(VantageSounds.RobotHit, hit.Position);
             }
             if (HitEffect != null) Destroy(Instantiate(HitEffect, hit.Position, Quaternion.LookRotation(hit.Normal)), 3f);
-            if (_health.Health <= 0) die();
+            if (health.Health <= 0) die();
         }
 
         /// <summary>
@@ -463,18 +463,18 @@ namespace Vantage
         private void die()
         {
             IsDead = true;
-            VantageAudio.Stop(_servo, VantageAudio.Tuning.ServoFade);
-            _servo = null;
+            VantageAudio.Stop(servoLoop, VantageAudio.Tuning.ServoFade);
+            servoLoop = null;
             setEye(0f);
-            if (_eyeMaterial != null) _eyeMaterial.SetColor(EmissionColor, Color.black);
+            if (eyeMaterial != null) eyeMaterial.SetColor(EmissionColor, Color.black);
             if (EyeLight != null) EyeLight.enabled = false;
             if (Tracer != null) Tracer.enabled = false;
-            if (_agent != null) _agent.enabled = false;
+            if (agent != null) agent.enabled = false;
             if (DeathExplosion != null) Destroy(Instantiate(DeathExplosion, transform.position + Vector3.up, Quaternion.identity), 5f);
             if (DeathSound != null) VantageAudio.PlayClip(DeathSound, transform.position, "SFX");
-            _diedAt = Time.time;
-            _deathFrom = transform.rotation;
-            _deathPos = transform.position;
+            diedAt = Time.time;
+            deathFrom = transform.rotation;
+            deathPos = transform.position;
             if (Animator != null) { Animator.SetFloat(SpeedParam, 0f); Animator.SetTrigger(DieParam); enabled = false; }
             VantageEvents.RaiseEnemyKilled(IsBoss ? "Boss" : "Heavy robot", transform.position);
         }
@@ -482,9 +482,9 @@ namespace Vantage
         /// <summary>Tips over and sinks a little over a second; the wreck stays.</summary>
         private void collapse()
         {
-            var t = Mathf.Clamp01((Time.time - _diedAt) / 1f);
+            var t = Mathf.Clamp01((Time.time - diedAt) / 1f);
             if (t >= 1f) enabled = false;
-            transform.SetPositionAndRotation(_deathPos + Vector3.down * (0.35f * t), _deathFrom * Quaternion.Euler(70f * t * t, 0, 0));
+            transform.SetPositionAndRotation(deathPos + Vector3.down * (0.35f * t), deathFrom * Quaternion.Euler(70f * t * t, 0, 0));
         }
     }
 }

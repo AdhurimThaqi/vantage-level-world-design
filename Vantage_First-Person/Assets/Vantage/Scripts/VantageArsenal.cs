@@ -17,24 +17,24 @@ namespace Vantage
         [Tooltip("Weapons available from the start. Empty = start unarmed.")]
         public List<string> StartUnlocked = new List<string>();
 
-        private CharacterInventory _inventory;
-        private CharacterMotor _motor;
-        private ThirdPersonController _controller;
-        private WeaponDescription[] _all;
-        private readonly List<string> _unlocked = new List<string>();
+        private CharacterInventory inventory;
+        private CharacterMotor motor;
+        private ThirdPersonController controller;
+        private WeaponDescription[] all;
+        private readonly List<string> unlocked = new List<string>();
 
         private void Awake()
         {
-            _inventory = GetComponent<CharacterInventory>();
-            _motor = GetComponent<CharacterMotor>();
-            _controller = GetComponent<ThirdPersonController>();
-            _all = _inventory.Weapons;
-            _unlocked.AddRange(StartUnlocked);
+            inventory = GetComponent<CharacterInventory>();
+            motor = GetComponent<CharacterMotor>();
+            controller = GetComponent<ThirdPersonController>();
+            all = inventory.Weapons;
+            unlocked.AddRange(StartUnlocked);
 
-            if (!isUnlocked(_motor.Weapon))
+            if (!isUnlocked(motor.Weapon))
             {
-                _motor.IsEquipped = false;
-                _motor.Weapon = WeaponDescription.Default();
+                motor.IsEquipped = false;
+                motor.Weapon = WeaponDescription.Default();
             }
 
             refresh();
@@ -50,7 +50,7 @@ namespace Vantage
             var pistol = VantageAudio.Clips(VantageSounds.GunPistol);
             var rifle = VantageAudio.Clips(VantageSounds.GunRifle);
             var empty = VantageAudio.Clips(VantageSounds.GunEmpty);
-            foreach (var weapon in _all)
+            foreach (var weapon in all)
             {
                 if (weapon.RightItem == null) continue;
                 foreach (var sounds in weapon.RightItem.GetComponentsInChildren<GunSounds>(true))
@@ -66,24 +66,24 @@ namespace Vantage
         }
 
         /// <summary>Whether the player has picked up this gun (its RightItem name, e.g. "Rifle").</summary>
-        public bool IsUnlocked(string weaponName) => _unlocked.Contains(weaponName);
+        public bool IsUnlocked(string weaponName) => unlocked.Contains(weaponName);
 
         public bool Unlock(string weaponName)
         {
-            var index = System.Array.FindIndex(_all, w => w.RightItem != null && w.RightItem.name == weaponName);
+            var index = System.Array.FindIndex(all, w => w.RightItem != null && w.RightItem.name == weaponName);
             if (index < 0)
             {
                 Debug.LogWarning($"[Vantage] The character has no weapon called '{weaponName}'.");
                 return false;
             }
 
-            if (!_unlocked.Contains(weaponName))
-                _unlocked.Add(weaponName);
+            if (!unlocked.Contains(weaponName))
+                unlocked.Add(weaponName);
 
             refresh();
 
-            if (_controller != null)
-                _controller.InputEquip(_all[index]);
+            if (controller != null)
+                controller.InputEquip(all[index]);
 
             return true;
         }
@@ -91,13 +91,13 @@ namespace Vantage
         /// <summary>Puts an unlocked weapon straight into the hands, without the equip animation (checkpoint restart).</summary>
         public void EquipNow(string weaponName)
         {
-            var index = System.Array.FindIndex(_all, w => w.RightItem != null && w.RightItem.name == weaponName);
-            if (index < 0 || !_unlocked.Contains(weaponName)) return;
-            _motor.Weapon = _all[index];
-            _motor.IsEquipped = true;
-            if (_controller != null) _controller.InputEquip(_all[index]);
-            setActive(_all[index].RightItem, true);
-            setActive(_all[index].LeftItem, true);
+            var index = System.Array.FindIndex(all, w => w.RightItem != null && w.RightItem.name == weaponName);
+            if (index < 0 || !unlocked.Contains(weaponName)) return;
+            motor.Weapon = all[index];
+            motor.IsEquipped = true;
+            if (controller != null) controller.InputEquip(all[index]);
+            setActive(all[index].RightItem, true);
+            setActive(all[index].LeftItem, true);
             refresh();
         }
 
@@ -108,13 +108,13 @@ namespace Vantage
         {
             var available = new List<WeaponDescription>();
 
-            foreach (var weapon in _all)
+            foreach (var weapon in all)
             {
                 var open = isUnlocked(weapon);
                 if (open)
                     available.Add(weapon);
 
-                var equipped = _motor.IsEquipped && weapon.IsTheSame(ref _motor.Weapon);
+                var equipped = motor.IsEquipped && weapon.IsTheSame(ref motor.Weapon);
                 setActive(weapon.RightHolster, open && !equipped);
                 setActive(weapon.LeftHolster, open && !equipped);
                 if (!open)
@@ -125,12 +125,12 @@ namespace Vantage
                 }
             }
 
-            _inventory.Weapons = available.ToArray();
+            inventory.Weapons = available.ToArray();
         }
 
         private bool isUnlocked(WeaponDescription weapon)
         {
-            return weapon.RightItem != null && _unlocked.Contains(weapon.RightItem.name);
+            return weapon.RightItem != null && unlocked.Contains(weapon.RightItem.name);
         }
 
         private static void setActive(GameObject go, bool value)

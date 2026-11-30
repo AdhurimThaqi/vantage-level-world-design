@@ -269,36 +269,72 @@ namespace CoverShooter
 
         protected virtual void UpdateGrenade()
         {
+            // VANTAGE change (2026-11-30): G takes one out, right mouse or G again puts it away (Cancel is Esc, which
+            // pauses; a grenade taken out by accident left the player unable to aim or shoot).
             if (_motor.HasGrenadeInHand)
             {
                 if (Input.GetButtonDown("Fire"))
                     _controller.InputThrowGrenade();
 
-                if (Input.GetButtonDown("Cancel"))
+                if ((Input.GetButtonDown("Zoom") || Input.GetButtonDown("Grenade")) && !_motor.IsThrowingGrenade)
                     _controller.InputCancelGrenade();
+                return;
             }
 
             // VANTAGE change (2026-11-25): grenades are found in the level (VantageGrenades); without one, G does nothing.
-            if (Input.GetButton("Grenade") && (CanTakeGrenade == null || CanTakeGrenade()))
+            if (Input.GetButtonDown("Grenade") && (CanTakeGrenade == null || CanTakeGrenade()))
                 _controller.InputTakeGrenade();
+        }
+
+        // VANTAGE change (2026-11-30): the trigger. A click shorter than the gun's time between shots (the pistol: 0.5 s),
+        // or made while the arms come up or a hit plays, was dropped: the shot never came. A click is now kept until
+        // the gun has fired, at most FireBuffer seconds.
+        private const float FireBuffer = 0.6f;
+        private float fireUntil;
+        private int fireLoaded;
+        private BaseGun fireGun;
+        private bool fireLock;
+        private int lastWeapon = 1;
+
+        private bool fireBuffered
+        {
+            get
+            {
+                if (Time.time >= fireUntil) return false;
+                var gun = _motor.EquippedWeapon.Gun;
+                if (gun == null || gun != fireGun || gun.LoadedBulletsLeft <= 0 || gun.LoadedBulletsLeft != fireLoaded || _motor.IsReloading)
+                    fireUntil = 0;
+                return Time.time < fireUntil;
+            }
         }
 
         protected virtual void UpdateAttack()
         {
-            if (Input.GetButtonDown("Fire"))
-                _controller.FireInput = true;
+            // VANTAGE change (2026-11-30): read as held, not from the down and up frames (missed while this script is off).
+            // The click that throws a grenade doesn't go on to fire the gun.
+            var fire = Input.GetButton("Fire");
+            if (_motor.HasGrenadeInHand) { fireLock = true; fireUntil = 0; }
+            else if (!fire) fireLock = false;
 
-            if (Input.GetButtonUp("Fire"))
-                _controller.FireInput = false;
+            if (Input.GetButtonDown("Fire") && !fireLock)
+            {
+                fireGun = _motor.EquippedWeapon.Gun;
+                fireLoaded = fireGun == null ? 0 : fireGun.LoadedBulletsLeft;
+                fireUntil = Time.time + FireBuffer;
+            }
+            _controller.FireInput = (fire && !fireLock) || fireBuffered;
+            _controller.ZoomInput = Input.GetButton("Zoom") && !_motor.HasGrenadeInHand;
+
+            // A put-away gun is drawn by the trigger or the aim button instead of nothing happening.
+            if ((Input.GetButtonDown("Fire") || Input.GetButtonDown("Zoom")) && !fireLock && !_motor.IsEquipped && _inventory != null && _inventory.Weapons.Length > 0)
+                inputWeapon(Mathf.Clamp(lastWeapon, 1, _inventory.Weapons.Length));
+
+            // The aim button waited for a hit reaction to play out; aiming and firing cancel it (as the Aim mode does).
+            if ((_controller.FireInput || _controller.ZoomInput) && _motor.IsGettingHit && _controller.CancelHurt)
+                _motor.CancelAndPreventGetHit(0.3f);
 
             if (Input.GetButtonDown("Melee"))
                 _controller.InputMelee();
-
-            if (Input.GetButtonDown("Zoom"))
-                _controller.ZoomInput = true;
-
-            if (Input.GetButtonUp("Zoom"))
-                _controller.ZoomInput = false;
 
             if (Input.GetButtonDown("Block"))
                 _controller.BlockInput = true;
@@ -396,20 +432,18 @@ namespace CoverShooter
             if (Input.GetKey(KeyCode.Alpha9)) { _motor.InputCancelGrenade(); inputWeapon(8); }
             if (Input.GetKey(KeyCode.Alpha0)) { _motor.InputCancelGrenade(); inputWeapon(9); }
 
-            if (Input.mouseScrollDelta.y < 0)
+            // VANTAGE change (2026-11-30): the wheel only cycles through the guns (it put the gun away at either end, and
+            // then nothing fired); 1 is still the key that holsters.
+            var count = _inventory == null ? 0 : _inventory.Weapons.Length;
+            if (Input.mouseScrollDelta.y != 0 && count > 0)
             {
-                if (currentWeapon == 0 && _inventory != null)
-                    inputWeapon(_inventory.Weapons.Length);
-                else
-                    inputWeapon(currentWeapon - 1);
+                var step = Input.mouseScrollDelta.y > 0 ? 1 : -1;
+                var next = currentWeapon == 0 ? Mathf.Clamp(lastWeapon, 1, count) : (currentWeapon - 1 + step + count) % count + 1;
+                if (next != currentWeapon) inputWeapon(next);
             }
-            else if (Input.mouseScrollDelta.y > 0)
-            {
-                if (_inventory != null && currentWeapon == _inventory.Weapons.Length)
-                    inputWeapon(0);
-                else
-                    inputWeapon(currentWeapon + 1);
-            }
+
+            if (currentWeapon > 0)
+                lastWeapon = currentWeapon;
         }
 
         private int currentWeapon
@@ -432,7 +466,11 @@ namespace CoverShooter
             if (_inventory == null && index > 0)
                 return;
 
-            if (index <= 0 || (_inventory != null && index > _inventory.Weapons.Length))
+            // VANTAGE change (2026-11-30): a number without a gun does nothing (it put the gun away).
+            if (index > 0 && _inventory != null && index > _inventory.Weapons.Length)
+                return;
+
+            if (index <= 0)
                 _controller.InputUnequip();
             else if (_inventory != null && index <= _inventory.Weapons.Length)
                 _controller.InputEquip(_inventory.Weapons[index - 1]);
@@ -440,7 +478,9 @@ namespace CoverShooter
 
         protected virtual void UpdateReload()
         {
-            if (Input.GetButton("Reload"))
+            // VANTAGE change (2026-11-30): an empty gun reloads by itself (it waited for R or another click).
+            var gun = _motor.IsEquipped ? _motor.EquippedWeapon.Gun : null;
+            if (Input.GetButton("Reload") || (gun != null && gun.LoadedBulletsLeft <= 0 && _motor.IsGunReady && _motor.IsGrounded && !_motor.IsReloading))
                 _controller.InputReload();
         }
 

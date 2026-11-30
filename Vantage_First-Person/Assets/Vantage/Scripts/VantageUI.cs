@@ -18,8 +18,8 @@ namespace Vantage
         /// <summary>Extra space between words, in em/100: Bebas' own space is so narrow that words run together.</summary>
         private const float WordSpacing = 28f;
 
-        private static TMP_FontAsset _font;
-        private static Material _shadowed;
+        private static TMP_FontAsset font;
+        private static Material shadowed;
 
         /// <summary>
         /// Bebas (copied from the template's fonts to Resources/VantageFont) as a dynamic TextMeshPro font, built once
@@ -29,13 +29,13 @@ namespace Vantage
         {
             get
             {
-                if (_font != null) return _font;
+                if (font != null) return font;
                 var source = Resources.Load<Font>("VantageFont");
-                _font = source != null ? TMP_FontAsset.CreateFontAsset(source) : null;
+                font = source != null ? TMP_FontAsset.CreateFontAsset(source) : null;
                 var fallback = TMP_Settings.defaultFontAsset;
-                if (_font == null) _font = fallback;
-                else if (fallback != null) _font.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fallback };
-                return _font;
+                if (font == null) font = fallback;
+                else if (fallback != null) font.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fallback };
+                return font;
             }
         }
 
@@ -44,14 +44,14 @@ namespace Vantage
         {
             get
             {
-                if (_shadowed != null || Font == null) return _shadowed;
-                _shadowed = new Material(Font.material) { name = "Vantage UI Text (shadow)" };
-                _shadowed.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-                _shadowed.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0, 0, 0, 0.55f));
-                _shadowed.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.5f);
-                _shadowed.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.5f);
-                _shadowed.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.3f);
-                return _shadowed;
+                if (shadowed != null || Font == null) return shadowed;
+                shadowed = new Material(Font.material) { name = "Vantage UI Text (shadow)" };
+                shadowed.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+                shadowed.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0, 0, 0, 0.55f));
+                shadowed.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.5f);
+                shadowed.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.5f);
+                shadowed.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.3f);
+                return shadowed;
             }
         }
 
@@ -131,10 +131,33 @@ namespace Vantage
             return i;
         }
 
-        private static Sprite _pixel, _circle, _shade, _vignette, _arrow;
+        /// <summary>
+        /// Where a world point sits in a HUD rect (from its centre). Off screen it is moved onto the margin rectangle
+        /// along the line from the centre ('edge'); 'angle' turns an up-pointing arrow: down at a point on screen,
+        /// towards it from the edge.
+        /// </summary>
+        public static Vector2 Project(Camera camera, RectTransform hud, Vector3 world, float margin, out bool edge, out float angle)
+        {
+            var screen = camera.WorldToScreenPoint(world);
+            var behind = screen.z < 0f;
+            if (behind) screen = new Vector3(Screen.width - screen.x, Screen.height - screen.y, 0f);   // mirrored: the side it is on
+            var size = hud.rect.size;
+            var scale = size.x / Mathf.Max(1f, Screen.width);
+            var local = new Vector2((screen.x - Screen.width * 0.5f) * scale, (screen.y - Screen.height * 0.5f) * scale);
+            var half = size * 0.5f - new Vector2(margin, margin);
+            edge = behind || Mathf.Abs(local.x) > half.x || Mathf.Abs(local.y) > half.y;
+            angle = 180f;
+            if (!edge) return local;
+            if (behind && local.sqrMagnitude < 1f) local = Vector2.down;
+            local *= Mathf.Min(half.x / Mathf.Max(0.01f, Mathf.Abs(local.x)), half.y / Mathf.Max(0.01f, Mathf.Abs(local.y)));
+            angle = Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg - 90f;
+            return local;
+        }
+
+        private static Sprite pixel, circle, shade, vignette, arrow;
 
         /// <summary>An arrowhead pointing up (+v), with a notch at the back (the goal arrow).</summary>
-        public static Sprite Arrow => _arrow != null ? _arrow : _arrow = make(64, (u, v) =>
+        public static Sprite Arrow => arrow != null ? arrow : arrow = make(64, (u, v) =>
         {
             // Distance inside the shape: the two outer edges from the tip, and the notch's two edges.
             var outer = Mathf.Min(0.85f - v - 2.1f * Mathf.Abs(u), v + 0.7f);
@@ -143,15 +166,15 @@ namespace Vantage
         });
 
         /// <summary>Plain white sprite (needed for filled images).</summary>
-        public static Sprite Pixel => _pixel != null ? _pixel : _pixel = make(4, (u, v) => 1f);
+        public static Sprite Pixel => pixel != null ? pixel : pixel = make(4, (u, v) => 1f);
 
-        public static Sprite Circle => _circle != null ? _circle : _circle = make(32, (u, v) => Mathf.Clamp01((1f - Mathf.Sqrt(u * u + v * v)) * 6f));
+        public static Sprite Circle => circle != null ? circle : circle = make(32, (u, v) => Mathf.Clamp01((1f - Mathf.Sqrt(u * u + v * v)) * 6f));
 
         /// <summary>Soft dark blob behind HUD clusters, so text reads on bright scenes without hard panels.</summary>
-        public static Sprite Shade => _shade != null ? _shade : _shade = make(64, (u, v) => Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(Mathf.Sqrt(u * u + v * v))));
+        public static Sprite Shade => shade != null ? shade : shade = make(64, (u, v) => Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(Mathf.Sqrt(u * u + v * v))));
 
         /// <summary>Transparent in the middle, opaque at the edges.</summary>
-        public static Sprite Vignette => _vignette != null ? _vignette : _vignette = make(128, (u, v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, Mathf.Sqrt(u * u + v * v) / Mathf.Sqrt(2f))));
+        public static Sprite Vignette => vignette != null ? vignette : vignette = make(128, (u, v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, Mathf.Sqrt(u * u + v * v) / Mathf.Sqrt(2f))));
 
         /// <summary>Generated white sprite whose alpha is alpha(u, v), u and v in -1..1.</summary>
         private static Sprite make(int size, System.Func<float, float, float> alpha)

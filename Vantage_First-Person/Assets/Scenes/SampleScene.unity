@@ -138066,6 +138066,7 @@ MonoBehaviour:
   FlyTime: 7
   CameraPullTime: 4
   WinDelay: 1.2
+  LastWordsWait: 6
 --- !u!1001 &1155275455
 PrefabInstance:
   m_ObjectHideFlags: 0

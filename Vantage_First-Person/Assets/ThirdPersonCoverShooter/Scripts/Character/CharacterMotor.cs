@@ -436,6 +436,14 @@ namespace CoverShooter
         }
 
         /// <summary>
+        /// VANTAGE change (2026-11-30): a wall right in front keeps the gun from aiming and firing (read by the HUD).
+        /// </summary>
+        public bool IsWeaponBlocked
+        {
+            get { return _isWeaponBlocked; }
+        }
+
+        /// <summary>
         /// Is the motor aiming in on a weapon.
         /// </summary>
         public bool IsZooming
@@ -1483,6 +1491,10 @@ namespace CoverShooter
         private Vector3 _moveFromCoverPosition;
         private Vector3 _moveFromCoverDirection;
 
+        // VANTAGE change (2026-11-30): the player's gun went silently dead within 1.2 m of anything in front (crates,
+        // door frames); only a wall right at the body (capsule 0.3 m) stops it now. Keep it below 0.5 m:
+        // BaseGun.Raycast skips hits nearer than the muzzle minus 0.5 m, so rounds could start behind a thin wall.
+        private const float WeaponBlockDistance = 0.45f;
         private bool _isWeaponBlocked;
 
         private bool _coverOffsetSideIsRight;
@@ -3383,7 +3395,7 @@ namespace CoverShooter
                     _isWeaponBlocked = !Util.IsFree(gameObject,
                                                     origin,
                                                     (_aimTarget - origin).normalized,
-                                                    IsZooming ? 0.75f : 1.2f,
+                                                    WeaponBlockDistance,   // VANTAGE change (2026-11-30): was zooming ? 0.75 : 1.2
                                                     false,
                                                     true);
                 }

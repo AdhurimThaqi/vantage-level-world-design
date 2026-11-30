@@ -43,58 +43,58 @@ namespace Vantage
         // somewhere that stands still this long is ordered again at once (not after ReorderInterval); one that moves
         // but gets less than StuckDistance further in StuckTime is stuck (a wall, a desk, a friend) and goes elsewhere.
         private const float RestartAfter = 0.6f, StuckTime = 2f, StuckDistance = 0.4f, NavSearch = 2.5f, FloorStep = 1f;
-        private float _stillSince = -1f, _progressAt;
-        private Vector3 _progressFrom;
-        private bool _ordered;
-        private int _patrolIndex, _patrolStep = 1;
+        private float stillSince = -1f, progressAt;
+        private Vector3 progressFrom;
+        private bool ordered;
+        private int patrolIndex, patrolStep = 1;
 
-        private FighterBrain _brain;
-        private BaseActor _actor;
-        private AISight _sight;
-        private AIListener _listener;
-        private bool _engaged, _sensesOn = true;
-        private float _nextThink;
-        private float _lastOrder = -10f;
+        private FighterBrain brain;
+        private BaseActor actor;
+        private AISight sight;
+        private AIListener listener;
+        private bool engaged, sensesOn = true;
+        private float nextThink;
+        private float lastOrder = -10f;
 
         // Attack turns, shared by every level soldier in the scene.
         private static readonly List<VantageEnemyAggression> Turns = new List<VantageEnemyAggression>();
-        private static int _waitingCount;
+        private static int waitingCount;
         /// <summary>Soldiers holding an attack turn now (for the bot).</summary>
         public static int AttackersNow => Turns.Count;
         /// <summary>Soldiers that see the player but wait for a turn (for the bot).</summary>
-        public static int WaitingNow => _waitingCount;
+        public static int WaitingNow => waitingCount;
         /// <summary>This soldier may fire (holds a turn, or turns are off).</summary>
         public bool HasTurn => Turns.Contains(this);
         /// <summary>Sees the player but holds fire until a turn comes free.</summary>
         public bool Waiting { get; private set; }
-        private bool _loggedHighAim;
+        private bool loggedHighAim;
         private const float LostSightRelease = 1.5f;
-        private float _turnSince, _turnAgainAt, _lastSawPlayer = -10f;
-        private AIFire _fire;
-        private CharacterMotor _motor;
+        private float turnSince, turnAgainAt, lastSawPlayer = -10f;
+        private AIFire fire;
+        private CharacterMotor motor;
 
         private void Awake()
         {
-            _brain = GetComponent<FighterBrain>();
-            _actor = GetComponent<BaseActor>();
-            _sight = GetComponent<AISight>();
-            _listener = GetComponent<AIListener>();
-            _fire = GetComponent<AIFire>();
-            _motor = GetComponent<CharacterMotor>();
+            brain = GetComponent<FighterBrain>();
+            actor = GetComponent<BaseActor>();
+            sight = GetComponent<AISight>();
+            listener = GetComponent<AIListener>();
+            fire = GetComponent<AIFire>();
+            motor = GetComponent<CharacterMotor>();
             setSenses(false);   // until the first decision: the template's sight would lock on in the first frame
 
             // Guard the spawn room instead of wandering ("searchAround" is the template's default).
-            var start = _brain.Start;
+            var start = brain.Start;
             start.Mode = AIStartMode.idle;
-            _brain.Start = start;
+            brain.Start = start;
 
-            _brain.AvoidDistance = 1.2f;
-            _brain.DistanceToGoToCoverFromStandOrCircle = 3f;
-            _brain.ImmediateThreatReaction = true;
-            _brain.AttackAggressors = true;
-            var retreat = _brain.Retreat;
+            brain.AvoidDistance = 1.2f;
+            brain.DistanceToGoToCoverFromStandOrCircle = 3f;
+            brain.ImmediateThreatReaction = true;
+            brain.AttackAggressors = true;
+            var retreat = brain.Retreat;
             retreat.Health = 0f;
-            _brain.Retreat = retreat;
+            brain.Retreat = retreat;
 
             var cover = GetComponent<AICover>();
             if (cover != null)
@@ -112,35 +112,35 @@ namespace Vantage
 
         private void Update()
         {
-            if (_actor == null) return;
-            if (!_actor.IsAlive) { releaseTurn(); return; }
+            if (actor == null) return;
+            if (!actor.IsAlive) { releaseTurn(); return; }
             // A soldier waiting for its turn holds its aim (the pose firing soldiers have), standing still and never
             // through a reload (2026-11-25: aiming through the reload it was told to do bent the body back, and the
             // pistol idle pose without aiming tilted the Low Poly body up: L2's waiting pistol soldiers stared at the
             // ceiling either way).
-            if (Waiting && _motor != null && !_motor.IsMoving && !_motor.IsReloading) _motor.InputAim();
-            if (Time.time < _nextThink)
+            if (Waiting && motor != null && !motor.IsMoving && !motor.IsReloading) motor.InputAim();
+            if (Time.time < nextThink)
                 return;
-            _nextThink = Time.time + ThinkInterval;
+            nextThink = Time.time + ThinkInterval;
 
             var player = VantageEvents.ActivePlayer();
             if (player == null)
                 return;
 
             // Diagnostic (2026-11-25): a soldier aiming far above its head while the player isn't up there, once each.
-            if (!_loggedHighAim && _motor != null)
+            if (!loggedHighAim && motor != null)
             {
-                var eye = VantagePhysics.Eye(_actor);
-                if (_motor.AimTarget.y > eye.y + 2.5f && VantagePhysics.AimPoint(player).y < eye.y + 1f)
+                var eye = VantagePhysics.Eye(actor);
+                if (motor.AimTarget.y > eye.y + 2.5f && VantagePhysics.AimPoint(player).y < eye.y + 1f)
                 {
-                    _loggedHighAim = true;
-                    Debug.Log($"[Vantage] {name} aims high: target {_motor.AimTarget:F1}, eye {eye:F1}, threat {(_brain.Threat != null ? _brain.Threat.name : "none")} at {_brain.LastKnownThreatPosition:F1}, waiting {Waiting}, aiming {_motor.IsAiming}, moving {_motor.IsMoving}.");
+                    loggedHighAim = true;
+                    Debug.Log($"[Vantage] {name} aims high: target {motor.AimTarget:F1}, eye {eye:F1}, threat {(brain.Threat != null ? brain.Threat.name : "none")} at {brain.LastKnownThreatPosition:F1}, waiting {Waiting}, aiming {motor.IsAiming}, moving {motor.IsMoving}.");
                 }
             }
 
             var levels = VantageTowerLevels.Instance;
-            if (!_engaged && _brain.Threat != null) wake();   // the template found a fight on its own (a friend was hit)
-            var quiet = !_engaged && (VantageCinematic.Active || (levels != null && !levels.PlayerOnCurrentLevel && !Alerted));
+            if (!engaged && brain.Threat != null) wake();   // the template found a fight on its own (a friend was hit)
+            var quiet = !engaged && (VantageCinematic.Active || (levels != null && !levels.PlayerOnCurrentLevel && !Alerted));
             setSenses(!quiet);
             if (quiet)
             {
@@ -150,8 +150,8 @@ namespace Vantage
             }
 
             var sees = canSee(player);
-            if (sees) _lastSawPlayer = Time.time;
-            else if (Time.time - _lastSawPlayer > LostSightRelease) { releaseTurn(); setWaiting(false); }
+            if (sees) lastSawPlayer = Time.time;
+            else if (Time.time - lastSawPlayer > LostSightRelease) { releaseTurn(); setWaiting(false); }
             if (sees)
                 attack(player);
             else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || levels.Hunting))
@@ -163,52 +163,52 @@ namespace Vantage
         /// <summary>Walks the route back and forth; the next point is ordered on arrival or every few seconds.</summary>
         private void patrol()
         {
-            var to = PatrolPoints[_patrolIndex] - transform.position;
+            var to = PatrolPoints[patrolIndex] - transform.position;
             to.y = 0;
             var arrived = to.sqrMagnitude < PatrolReach * PatrolReach;
             if (arrived)
             {
-                if (_patrolIndex + _patrolStep < 0 || _patrolIndex + _patrolStep >= PatrolPoints.Count) _patrolStep = -_patrolStep;
-                _patrolIndex += _patrolStep;
+                if (patrolIndex + patrolStep < 0 || patrolIndex + patrolStep >= PatrolPoints.Count) patrolStep = -patrolStep;
+                patrolIndex += patrolStep;
             }
             if (!arrived && stuck())
             {
                 // Can't get there (a wall, a desk, a friend in the way): on to the next point instead of pushing.
-                if (_patrolIndex + _patrolStep < 0 || _patrolIndex + _patrolStep >= PatrolPoints.Count) _patrolStep = -_patrolStep;
-                _patrolIndex += _patrolStep;
+                if (patrolIndex + patrolStep < 0 || patrolIndex + patrolStep >= PatrolPoints.Count) patrolStep = -patrolStep;
+                patrolIndex += patrolStep;
                 arrived = true;
             }
-            if (!arrived && !standingStill() && Time.time - _lastOrder < ReorderInterval)
+            if (!arrived && !standingStill() && Time.time - lastOrder < ReorderInterval)
                 return;
             // Broadcast like the template's brains do: AIMovement walks; FighterBrain.ToWalkTo alone only records it.
-            order("ToWalkTo", onNavMesh(PatrolPoints[_patrolIndex]));
+            order("ToWalkTo", onNavMesh(PatrolPoints[patrolIndex]));
         }
 
         /// <summary>Shot: awake for good (the template's brain turns to the attacker itself).</summary>
         private void OnHit(Hit hit)
         {
             if (!enabled) return;   // SendMessage reaches disabled scripts too (the intro's deserter)
-            if (!_engaged) wake();
+            if (!engaged) wake();
             setSenses(true);
         }
 
-        private static float _nextBark;
+        private static float nextBark;
 
         /// <summary>Awake for good, with a bark ("Contact!") unless another soldier just barked.</summary>
         private void wake()
         {
-            _engaged = true;
-            if (Time.time < _nextBark) return;
-            _nextBark = Time.time + VantageAudio.Tuning.BarkGap;
-            VantageAudio.Play(VantageSounds.VoContact, VantagePhysics.Eye(_actor));
+            engaged = true;
+            if (Time.time < nextBark) return;
+            nextBark = Time.time + VantageAudio.Tuning.BarkGap;
+            VantageAudio.Play(VantageSounds.VoContact, VantagePhysics.Eye(actor));
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void clearOnPlay()
         {
-            _nextBark = 0f;
+            nextBark = 0f;
             Turns.Clear();
-            _waitingCount = 0;
+            waitingCount = 0;
         }
 
         /// <summary>
@@ -221,16 +221,16 @@ namespace Vantage
             var slots = levels != null ? levels.AttackSlots : 0;
             var turn = levels != null ? levels.AttackTurn : 5f;
             if (slots <= 0) { setWaiting(false); return; }
-            Turns.RemoveAll(t => t == null || t._actor == null || !t._actor.IsAlive);
-            if (HasTurn && _waitingCount > 0 && Time.time - _turnSince > turn)
+            Turns.RemoveAll(t => t == null || t.actor == null || !t.actor.IsAlive);
+            if (HasTurn && waitingCount > 0 && Time.time - turnSince > turn)
             {
                 releaseTurn();
-                _turnAgainAt = Time.time + turn * 0.5f;   // let the waiting ones go first
+                turnAgainAt = Time.time + turn * 0.5f;   // let the waiting ones go first
             }
-            if (!HasTurn && Turns.Count < slots && Time.time >= _turnAgainAt)
+            if (!HasTurn && Turns.Count < slots && Time.time >= turnAgainAt)
             {
                 Turns.Add(this);
-                _turnSince = Time.time;
+                turnSince = Time.time;
             }
             setWaiting(!HasTurn);
         }
@@ -238,27 +238,27 @@ namespace Vantage
         private void releaseTurn()
         {
             Turns.Remove(this);
-            if (!_actor || !_actor.IsAlive) setWaiting(false);
+            if (!actor || !actor.IsAlive) setWaiting(false);
         }
 
         private void setWaiting(bool waiting)
         {
-            if (_fire != null && _fire.enabled == waiting)
+            if (fire != null && fire.enabled == waiting)
             {
-                _fire.enabled = !waiting;
+                fire.enabled = !waiting;
             }
             if (waiting == Waiting) return;
             Waiting = waiting;
-            _waitingCount += waiting ? 1 : -1;
+            waitingCount += waiting ? 1 : -1;
         }
 
         /// <summary>The template's own sight and hearing, which lock on without asking this component.</summary>
         private void setSenses(bool on)
         {
-            if (on == _sensesOn) return;
-            _sensesOn = on;
-            if (_sight != null) _sight.enabled = on;
-            if (_listener != null) _listener.enabled = on;
+            if (on == sensesOn) return;
+            sensesOn = on;
+            if (sight != null) sight.enabled = on;
+            if (listener != null) listener.enabled = on;
         }
 
         private bool canSee(BaseActor player)
@@ -266,7 +266,7 @@ namespace Vantage
             var to = player.transform.position - transform.position;
             if (Mathf.Abs(to.y) > FloorTolerance || to.sqrMagnitude > EngageRange * EngageRange)
                 return false;
-            var eye = VantagePhysics.Eye(_actor);
+            var eye = VantagePhysics.Eye(actor);
             var target = VantagePhysics.AimPoint(player);
             return !Physics.Linecast(eye, target, out var hit, VantagePhysics.Sight, QueryTriggerInteraction.Ignore)
                    || hit.transform.IsChildOf(player.transform);
@@ -276,14 +276,14 @@ namespace Vantage
         private void attack(BaseActor player)
         {
             updateTurn();
-            var engaged = _brain.Threat == player && _brain.CanSeeTheThreat;
-            if (engaged && Time.time - _lastOrder < ReorderInterval)
+            var engaged = brain.Threat == player && brain.CanSeeTheThreat;
+            if (engaged && Time.time - lastOrder < ReorderInterval)
                 return;
-            _lastOrder = Time.time;
-            _ordered = false;   // the template's fight states move it now
-            if (!_engaged) wake();
-            _brain.ToAttack(player);
-            _brain.ToOpenFire();
+            lastOrder = Time.time;
+            ordered = false;   // the template's fight states move it now
+            if (!this.engaged) wake();
+            brain.ToAttack(player);
+            brain.ToOpenFire();
         }
 
         /// <summary>
@@ -300,24 +300,24 @@ namespace Vantage
                 var side = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * 3f;
                 target = onNavMesh(player.transform.position + side);
             }
-            if (!isStuck && !standingStill() && Time.time - _lastOrder < ReorderInterval)
+            if (!isStuck && !standingStill() && Time.time - lastOrder < ReorderInterval)
                 return;
-            var state = _brain.State;
+            var state = brain.State;
             if (state != FighterState.idleButAlerted && state != FighterState.process)
-                _brain.SetIdleAlertedState();
+                brain.SetIdleAlertedState();
             order("ToRunTo", target);
         }
 
         /// <summary>Orders a walk or run (broadcast: AIMovement acts on it) and starts watching its progress.</summary>
         private void order(string move, Vector3 to)
         {
-            _lastOrder = Time.time;
-            _brain.Message(move, to);
-            _brain.Message("ToFaceWalkDirection");
-            _ordered = true;
-            _stillSince = -1f;
-            _progressAt = Time.time;
-            _progressFrom = transform.position;
+            lastOrder = Time.time;
+            brain.Message(move, to);
+            brain.Message("ToFaceWalkDirection");
+            ordered = true;
+            stillSince = -1f;
+            progressAt = Time.time;
+            progressFrom = transform.position;
         }
 
         /// <summary>
@@ -340,20 +340,20 @@ namespace Vantage
         /// <summary>Ordered to move but has stood still for RestartAfter: AIMovement dropped the order, give a new one.</summary>
         private bool standingStill()
         {
-            if (!_ordered || _motor == null) return false;
-            if (_motor.IsMoving) { _stillSince = -1f; return false; }
-            if (_stillSince < 0f) _stillSince = Time.time;
-            return Time.time - _stillSince >= RestartAfter;
+            if (!ordered || motor == null) return false;
+            if (motor.IsMoving) { stillSince = -1f; return false; }
+            if (stillSince < 0f) stillSince = Time.time;
+            return Time.time - stillSince >= RestartAfter;
         }
 
         /// <summary>Moving, but less than StuckDistance further in StuckTime: walking into something.</summary>
         private bool stuck()
         {
-            if (!_ordered || _motor == null || !_motor.IsMoving) return false;
-            if (Time.time - _progressAt < StuckTime) return false;
-            var moved = transform.position - _progressFrom; moved.y = 0;
-            _progressAt = Time.time;
-            _progressFrom = transform.position;
+            if (!ordered || motor == null || !motor.IsMoving) return false;
+            if (Time.time - progressAt < StuckTime) return false;
+            var moved = transform.position - progressFrom; moved.y = 0;
+            progressAt = Time.time;
+            progressFrom = transform.position;
             return moved.sqrMagnitude < StuckDistance * StuckDistance;
         }
     }

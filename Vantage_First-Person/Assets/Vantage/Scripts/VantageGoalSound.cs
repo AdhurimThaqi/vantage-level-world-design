@@ -61,16 +61,18 @@ namespace Vantage
         public bool Audible { get; private set; }
         /// <summary>Step changes since the scene loaded (for the bot).</summary>
         public int Changes { get; private set; }
-        public AudioSource Source => _source;
+        public AudioSource Source => source;
+        /// <summary>The player has gone out into the L3 open area.</summary>
+        public bool OpenAreaEntered => openArea != null && openArea.Fired;
 
-        private AudioSource _source;
-        private float _baseVolume = 1f, _nextPoll, _floorSince;
-        private string _sourceEvent;
-        private int _floor = int.MinValue, _rawFloor = int.MinValue;
-        private VantageArsenal _arsenal;
-        private VantageInteract _slot;
-        private VantageTrigger _openArea;
-        private VantageDoor _robotDoor;
+        private AudioSource source;
+        private float baseVolume = 1f, nextPoll, floorSince;
+        private string sourceEvent;
+        private int floor = int.MinValue, rawFloor = int.MinValue;
+        private VantageArsenal arsenal;
+        private VantageInteract slot;
+        private VantageTrigger openArea;
+        private VantageDoor robotDoor;
 
         private void Awake()
         {
@@ -85,24 +87,24 @@ namespace Vantage
         private void Start()
         {
             var slot = FindAnyObjectByType<VantageKeySlot>();
-            _slot = slot != null ? slot.GetComponent<VantageInteract>() : null;
+            this.slot = slot != null ? slot.GetComponent<VantageInteract>() : null;
             foreach (var t in FindObjectsByType<VantageTrigger>(FindObjectsSortMode.None))
-                if (t.name == OpenAreaTrigger) _openArea = t;
+                if (t.name == OpenAreaTrigger) openArea = t;
         }
 
         private void Update()
         {
-            if (Time.time >= _nextPoll)
+            if (Time.time >= nextPoll)
             {
-                _nextPoll = Time.time + PollInterval;
+                nextPoll = Time.time + PollInterval;
                 poll();
             }
-            if (_source != null)
+            if (source != null)
             {
                 // The step's Sound Board volume, live (2026-11-25: a change while it played was pulled back).
-                if (_sourceEvent != null) _baseVolume = VantageAudio.EventVolume(_sourceEvent);
-                var target = Audible ? _baseVolume : 0f;
-                _source.volume = Mathf.MoveTowards(_source.volume, target, _baseVolume * Time.deltaTime / Mathf.Max(0.01f, FloorFade));
+                if (sourceEvent != null) baseVolume = VantageAudio.EventVolume(sourceEvent);
+                var target = Audible ? baseVolume : 0f;
+                source.volume = Mathf.MoveTowards(source.volume, target, baseVolume * Time.deltaTime / Mathf.Max(0.01f, FloorFade));
             }
         }
 
@@ -110,14 +112,14 @@ namespace Vantage
         {
             var player = VantageEvents.ActivePlayer();
             var levels = VantageTowerLevels.Instance;
-            if (_arsenal == null && player != null) _arsenal = player.GetComponent<VantageArsenal>();
-            if (_robotDoor == null) _robotDoor = VantageDoor.Find(RobotRoomDoor);
+            if (arsenal == null && player != null) arsenal = player.GetComponent<VantageArsenal>();
+            if (robotDoor == null) robotDoor = VantageDoor.Find(RobotRoomDoor);
 
             // The player's floor, debounced: a new floor counts once it has held FloorDelay (the first reading at once).
             var raw = player != null && levels != null ? levels.LevelAt(player.transform.position) : -1;
-            if (raw != _rawFloor) { _rawFloor = raw; _floorSince = Time.time; }
-            if (_floor == int.MinValue || Time.time - _floorSince >= FloorDelay) _floor = raw;
-            var floor = _floor;
+            if (raw != rawFloor) { rawFloor = raw; floorSince = Time.time; }
+            if (this.floor == int.MinValue || Time.time - floorSince >= FloorDelay) this.floor = raw;
+            var floor = this.floor;
             var step = levels != null ? evaluate(levels, floor) : -1;
             if (step != Current) change(step);
 
@@ -134,8 +136,8 @@ namespace Vantage
             if (current == 1)
             {
                 if (floor <= 0) return L1Cleared;   // still below level 2 (also just outside the footprint): go up
-                if (_arsenal != null && !_arsenal.IsUnlocked(Rifle)) return FindRifle;
-                var used = _slot != null && _slot.Used;
+                if (arsenal != null && !arsenal.IsUnlocked(Rifle)) return FindRifle;
+                var used = slot != null && slot.Used;
                 if (!used && !VantageInventory.Has(Key)) return FindKey;
                 if (!used) return UseKey;
                 return -1;   // key in: clear the floor
@@ -143,8 +145,8 @@ namespace Vantage
             if (current == 2)
             {
                 if (floor == 1) return L2GateOpen;
-                var open = _robotDoor != null && !_robotDoor.IsLocked;
-                return open && (_openArea == null || !_openArea.Fired) ? RobotRoomOpen : -1;
+                var open = robotDoor != null && !robotDoor.IsLocked;
+                return open && (openArea == null || !openArea.Fired) ? RobotRoomOpen : -1;
             }
             if (current == finale)
             {
@@ -156,8 +158,8 @@ namespace Vantage
 
         private void change(int step)
         {
-            if (_source != null) VantageAudio.Stop(_source, StepFade);
-            _source = null;
+            if (source != null) VantageAudio.Stop(source, StepFade);
+            source = null;
             Current = step;
             Changes++;
             if (step < 0 || Steps[step].Anchor == null) return;
@@ -165,11 +167,11 @@ namespace Vantage
             // the synthesised two-tone pulse in its place sounded like a heart monitor, all through level 1); with no
             // radio either, it is silent.
             var radio = VantageAudio.Clips(VantageSounds.GuideRadio);
-            _source = VantageAudio.PlayLoop(Steps[step].Event, Steps[step].Anchor, radio != null && radio.Length > 0 ? radio[0] : null);
-            if (_source == null) return;
-            _baseVolume = _source.volume;
-            _sourceEvent = Steps[step].Event;
-            _source.volume = 0f;   // fades in (Update), also when it starts off-floor
+            source = VantageAudio.PlayLoop(Steps[step].Event, Steps[step].Anchor, radio != null && radio.Length > 0 ? radio[0] : null);
+            if (source == null) return;
+            baseVolume = source.volume;
+            sourceEvent = Steps[step].Event;
+            source.volume = 0f;   // fades in (Update), also when it starts off-floor
         }
     }
 }

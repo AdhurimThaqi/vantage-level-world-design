@@ -16,6 +16,8 @@ namespace Vantage
         public static readonly HashSet<string> Coins = new HashSet<string>();
         /// <summary>Sentries killed this run (VantageSentries doesn't spawn them again after a death).</summary>
         public static readonly HashSet<string> DeadSentries = new HashSet<string>();
+        /// <summary>The character's lines already spoken and tutorial lessons already shown this run (VantageVoice, VantageTutorial).</summary>
+        public static readonly HashSet<string> Voiced = new HashSet<string>(), Taught = new HashSet<string>();
         public static int Deaths;
         /// <summary>The title screen has been shown this play session (only once: not after a death or a new run).</summary>
         public static bool MenuShown;
@@ -38,6 +40,8 @@ namespace Vantage
             Weapons.Clear();
             Coins.Clear();
             DeadSentries.Clear();
+            Voiced.Clear();
+            Taught.Clear();
             IntroPlayed = false;
             Deaths = 0;
             Grenades = 0;

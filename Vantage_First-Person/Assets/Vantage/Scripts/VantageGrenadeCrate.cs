@@ -15,7 +15,26 @@ namespace Vantage
         public int Count = 3;
         public string Message = "GRENADES";
 
-        private Material _metal, _rim;
+        private Material metal, rim;
+
+        private static readonly System.Collections.Generic.List<VantageGrenadeCrate> All = new System.Collections.Generic.List<VantageGrenadeCrate>();
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
+        /// <summary>The nearest one on the same floor (at most 'height' metres higher or lower), or null.</summary>
+        public static VantageGrenadeCrate Nearest(Vector3 from, float height = 2.5f)
+        {
+            VantageGrenadeCrate best = null;
+            var bestSqr = float.MaxValue;
+            foreach (var one in All)
+            {
+                var d = one.transform.position - from;
+                if (Mathf.Abs(d.y) > height || d.sqrMagnitude >= bestSqr) continue;
+                best = one;
+                bestSqr = d.sqrMagnitude;
+            }
+            return best;
+        }
 
         private void Awake()
         {
@@ -32,21 +51,21 @@ namespace Vantage
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            _metal = new Material(shader) { color = new Color(0.32f, 0.34f, 0.3f) };
-            _metal.SetFloat("_Metallic", 0.6f);
-            _metal.SetFloat("_Smoothness", 0.35f);
-            _rim = new Material(shader) { color = new Color(0.08f, 0.08f, 0.07f) };
+            metal = new Material(shader) { color = new Color(0.32f, 0.34f, 0.3f) };
+            metal.SetFloat("_Metallic", 0.6f);
+            metal.SetFloat("_Smoothness", 0.35f);
+            rim = new Material(shader) { color = new Color(0.08f, 0.08f, 0.07f) };
 
             var model = new GameObject("Model").transform;
             model.SetParent(transform, false);
-            part(model, "Bucket", PrimitiveType.Cylinder, new Vector3(0.46f, 0.21f, 0.46f), new Vector3(0, 0.21f, 0), _metal);
-            part(model, "Inside", PrimitiveType.Cylinder, new Vector3(0.42f, 0.005f, 0.42f), new Vector3(0, 0.4f, 0), _rim);
-            part(model, "Rim", PrimitiveType.Cylinder, new Vector3(0.48f, 0.02f, 0.48f), new Vector3(0, 0.42f, 0), _metal);
-            var handle = part(model, "Handle", PrimitiveType.Cube, new Vector3(0.5f, 0.025f, 0.025f), new Vector3(0, 0.62f, 0), _metal);
+            part(model, "Bucket", PrimitiveType.Cylinder, new Vector3(0.46f, 0.21f, 0.46f), new Vector3(0, 0.21f, 0), metal);
+            part(model, "Inside", PrimitiveType.Cylinder, new Vector3(0.42f, 0.005f, 0.42f), new Vector3(0, 0.4f, 0), rim);
+            part(model, "Rim", PrimitiveType.Cylinder, new Vector3(0.48f, 0.02f, 0.48f), new Vector3(0, 0.42f, 0), metal);
+            var handle = part(model, "Handle", PrimitiveType.Cube, new Vector3(0.5f, 0.025f, 0.025f), new Vector3(0, 0.62f, 0), metal);
             handle.localRotation = Quaternion.Euler(0, 35f, 0);
             foreach (var side in new[] { -1f, 1f })
             {
-                var arm = part(model, "Handle Arm", PrimitiveType.Cube, new Vector3(0.02f, 0.22f, 0.02f), Quaternion.Euler(0, 35f, 0) * new Vector3(side * 0.24f, 0.52f, 0), _metal);
+                var arm = part(model, "Handle Arm", PrimitiveType.Cube, new Vector3(0.02f, 0.22f, 0.02f), Quaternion.Euler(0, 35f, 0) * new Vector3(side * 0.24f, 0.52f, 0), metal);
                 arm.localRotation = Quaternion.Euler(0, 35f, 0);
             }
 
@@ -103,7 +122,7 @@ namespace Vantage
                 t = holder.transform;
             }
             else
-                t = part(parent, "Grenade", PrimitiveType.Sphere, Vector3.one * 0.09f, Vector3.zero, _rim);
+                t = part(parent, "Grenade", PrimitiveType.Sphere, Vector3.one * 0.09f, Vector3.zero, rim);
             t.localPosition = at;
             t.localRotation = rotation;
             foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -136,8 +155,8 @@ namespace Vantage
 
         private void OnDestroy()
         {
-            if (_metal != null) Destroy(_metal);
-            if (_rim != null) Destroy(_rim);
+            if (metal != null) Destroy(metal);
+            if (rim != null) Destroy(rim);
         }
     }
 }

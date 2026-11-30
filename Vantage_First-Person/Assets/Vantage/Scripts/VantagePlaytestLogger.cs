@@ -26,23 +26,23 @@ namespace Vantage
 
         /// <summary>Name of the space the player is in, or null before the first update (shown by the minimap).</summary>
 
-        private readonly StringBuilder _events = new StringBuilder();
-        private readonly StringBuilder _trail = new StringBuilder("time,x,y,z,space\n");
-        private readonly float[] _timeIn = new float[Spaces.Length];
-        private readonly int[] _deathsIn = new int[Spaces.Length];
-        private readonly Dictionary<string, int> _kills = new Dictionary<string, int>();
+        private readonly StringBuilder events = new StringBuilder();
+        private readonly StringBuilder trail = new StringBuilder("time,x,y,z,space\n");
+        private readonly float[] timeIn = new float[Spaces.Length];
+        private readonly int[] deathsIn = new int[Spaces.Length];
+        private readonly Dictionary<string, int> kills = new Dictionary<string, int>();
 
-        private int _space = -1;
-        private float _bestProgress;
-        private int _backtracks;
-        private int _seed = -1;
-        private bool _completed;
-        private float _nextTrail;
-        private string _folder;
-        private string _stamp;
-        private bool _written;
+        private int space = -1;
+        private float bestProgress;
+        private int backtracks;
+        private int seed = -1;
+        private bool completed;
+        private float nextTrail;
+        private string folder;
+        private string stamp;
+        private bool written;
         // Times are measured from this session's start (Time.time keeps running across the reload after a death).
-        private float _startTime;
+        private float startTime;
 
         private void OnEnable()
         {
@@ -76,9 +76,9 @@ namespace Vantage
 
         private void Start()
         {
-            _startTime = Time.time;
-            _stamp = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            _folder = Application.isEditor
+            startTime = Time.time;
+            stamp = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+            folder = Application.isEditor
                 ? Path.Combine(Path.GetDirectoryName(Application.dataPath), "Playtests")
                 : Path.Combine(Application.persistentDataPath, "Playtests");
             log("Session started");
@@ -92,27 +92,27 @@ namespace Vantage
                 var position = player.transform.position;
                 var space = spaceOf(position);
 
-                if (space != _space)
+                if (space != this.space)
                 {
-                    if (_space >= 0)
-                        log($"{Spaces[_space]} -> {Spaces[space]}");
+                    if (this.space >= 0)
+                        log($"{Spaces[this.space]} -> {Spaces[space]}");
 
-                    if (Progress[space] + 0.01f < _bestProgress)
+                    if (Progress[space] + 0.01f < bestProgress)
                     {
-                        _backtracks++;
+                        backtracks++;
                         log($"BACKTRACK to {Spaces[space]} (furthest so far: {furthest()})");
                     }
 
-                    _bestProgress = Mathf.Max(_bestProgress, Progress[space]);
-                    _space = space;
+                    bestProgress = Mathf.Max(bestProgress, Progress[space]);
+                    this.space = space;
                 }
 
-                _timeIn[space] += Time.deltaTime;
+                timeIn[space] += Time.deltaTime;
 
-                if (Time.time >= _nextTrail)
+                if (Time.time >= nextTrail)
                 {
-                    _nextTrail = Time.time + TrailInterval;
-                    _trail.Append($"{Time.time - _startTime:F1},{position.x:F2},{position.y:F2},{position.z:F2},{Spaces[space]}\n");
+                    nextTrail = Time.time + TrailInterval;
+                    trail.Append($"{Time.time - startTime:F1},{position.x:F2},{position.y:F2},{position.z:F2},{Spaces[space]}\n");
                 }
             }
 
@@ -120,7 +120,7 @@ namespace Vantage
             if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
                 ShowOverlay = !ShowOverlay;
             if (keyboard != null && keyboard.f8Key.wasPressedThisFrame)
-                log($"MARK at {(player != null ? player.transform.position.ToString("F1") : "?")} in {(_space >= 0 ? Spaces[_space] : "?")}");
+                log($"MARK at {(player != null ? player.transform.position.ToString("F1") : "?")} in {(this.space >= 0 ? Spaces[this.space] : "?")}");
         }
 
         /// <summary>0 outside the tower, 1–4 for the tower's levels.</summary>
@@ -134,7 +134,7 @@ namespace Vantage
         private string furthest()
         {
             for (int i = Progress.Length - 1; i >= 0; i--)
-                if (Progress[i] <= _bestProgress)
+                if (Progress[i] <= bestProgress)
                     return Spaces[i];
             return Spaces[0];
         }
@@ -142,59 +142,59 @@ namespace Vantage
         private void onDied(string cause, Vector3 position)
         {
             var space = spaceOf(position);
-            _deathsIn[space]++;
+            deathsIn[space]++;
             log($"DEATH in {Spaces[space]} at {position:F1} ({cause})");
             write();
         }
 
         private void onKill(string enemy, Vector3 position)
         {
-            _kills[enemy] = _kills.TryGetValue(enemy, out var n) ? n + 1 : 1;
+            kills[enemy] = kills.TryGetValue(enemy, out var n) ? n + 1 : 1;
             log($"Killed {enemy} in {Spaces[spaceOf(position)]}");
         }
 
         private void onPickup(string weapon) => log("Picked up " + weapon);
-        private void onSeed(int seed) { _seed = seed; log("Enemy placement seed " + seed); }
+        private void onSeed(int seed) { this.seed = seed; log("Enemy placement seed " + seed); }
 
         private void onComplete()
         {
-            _completed = true;
+            completed = true;
             log("LEVEL COMPLETE");
             write();
         }
 
         private void log(string message)
         {
-            _events.Append($"[{Time.time - _startTime,7:F1}s] {message}\n");
+            events.Append($"[{Time.time - startTime,7:F1}s] {message}\n");
         }
 
         private void write()
         {
-            if (string.IsNullOrEmpty(_folder) || (_written && !_completed && _events.Length == 0))
+            if (string.IsNullOrEmpty(folder) || (written && !completed && events.Length == 0))
                 return;
 
             try
             {
-                Directory.CreateDirectory(_folder);
+                Directory.CreateDirectory(folder);
                 var report = new StringBuilder();
-                report.Append("VANTAGE playtest  ").Append(_stamp).Append('\n');
-                report.Append("Enemy placement seed: ").Append(_seed >= 0 ? _seed.ToString() : "n/a").Append('\n');
-                report.Append($"Session length: {Time.time - _startTime:F0}s (run {VantageRun.Elapsed:F0}s, deaths {VantageRun.Deaths})  Completed: {(_completed ? "yes" : "no")}   Furthest: {furthest()}   Backtracks: {_backtracks}\n\n");
+                report.Append("VANTAGE playtest  ").Append(stamp).Append('\n');
+                report.Append("Enemy placement seed: ").Append(seed >= 0 ? seed.ToString() : "n/a").Append('\n');
+                report.Append($"Session length: {Time.time - startTime:F0}s (run {VantageRun.Elapsed:F0}s, deaths {VantageRun.Deaths})  Completed: {(completed ? "yes" : "no")}   Furthest: {furthest()}   Backtracks: {backtracks}\n\n");
 
                 report.Append("Time per space\n");
                 for (int i = 0; i < Spaces.Length; i++)
-                    report.Append($"  {Spaces[i],-14} {_timeIn[i],6:F0}s   deaths {_deathsIn[i]}\n");
+                    report.Append($"  {Spaces[i],-14} {timeIn[i],6:F0}s   deaths {deathsIn[i]}\n");
 
                 report.Append("\nKills\n");
-                foreach (var kill in _kills)
+                foreach (var kill in kills)
                     report.Append($"  {kill.Key,-14} {kill.Value}\n");
 
                 report.Append("\nTester notes (fill in after the session)\n  Tester: \n  What they said: \n  What changes as a result: \n");
-                report.Append("\nEvents\n").Append(_events);
+                report.Append("\nEvents\n").Append(events);
 
-                File.WriteAllText(Path.Combine(_folder, $"playtest_{_stamp}.txt"), report.ToString());
-                File.WriteAllText(Path.Combine(_folder, $"playtest_{_stamp}_trail.csv"), _trail.ToString());
-                _written = true;
+                File.WriteAllText(Path.Combine(folder, $"playtest_{stamp}.txt"), report.ToString());
+                File.WriteAllText(Path.Combine(folder, $"playtest_{stamp}_trail.csv"), trail.ToString());
+                written = true;
             }
             catch (System.Exception e)
             {
@@ -209,8 +209,8 @@ namespace Vantage
 
             var style = new GUIStyle(GUI.skin.label) { fontSize = 12 };
             style.normal.textColor = new Color(1f, 1f, 1f, 0.75f);
-            var space = _space >= 0 ? Spaces[_space] : "-";
-            GUI.Label(new Rect(10, 6, 700, 20), $"PLAYTEST  seed {(_seed >= 0 ? _seed.ToString() : "-")}  |  {space}  |  F8 mark   F9 perf capture   F10 occlusion", style);
+            var space = this.space >= 0 ? Spaces[this.space] : "-";
+            GUI.Label(new Rect(10, 6, 700, 20), $"PLAYTEST  seed {(seed >= 0 ? seed.ToString() : "-")}  |  {space}  |  F8 mark   F9 perf capture   F10 occlusion", style);
         }
     }
 }

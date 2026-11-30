@@ -13,7 +13,7 @@ namespace Vantage
     public class VantageFootsteps : MonoBehaviour, ICharacterPhysicsListener
     {
         private static readonly string[] MetalWords = { "metal", "steel", "grate", "rail", "shutter" };
-        private static readonly RaycastHit[] _hits = new RaycastHit[8];
+        private static readonly RaycastHit[] hits = new RaycastHit[8];
 
         private void Awake()
         {
@@ -34,12 +34,12 @@ namespace Vantage
         /// <summary>The footstep event for the ground under a point (searched 1.5 m down).</summary>
         public static string SurfaceAt(Vector3 foot)
         {
-            var n = Physics.RaycastNonAlloc(foot, Vector3.down, _hits, 1.5f, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
+            var n = Physics.RaycastNonAlloc(foot, Vector3.down, hits, 1.5f, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
             var best = float.MaxValue;
             string surface = VantageSounds.FsConcrete;
             for (int i = 0; i < n; i++)
             {
-                var hit = _hits[i];
+                var hit = hits[i];
                 if (hit.distance >= best) continue;
                 if (hit.collider is TerrainCollider) { best = hit.distance; surface = VantageSounds.FsDirt; continue; }
                 var r = hit.collider.GetComponent<Renderer>();

@@ -13,17 +13,17 @@ namespace Vantage
         public float SpinSpeed = 90f;
         public float FlyTime = 0.35f;
 
-        private Vector3 _home, _scale, _flyFrom;
-        private float _flyStart = -1f;
-        private Light _light;
-        private VantagePickup _pickup;
+        private Vector3 home, scale, flyFrom;
+        private float flyStart = -1f;
+        private Light lamp;
+        private VantagePickup pickup;
 
         private void Awake()
         {
-            _pickup = GetComponent<VantagePickup>();
-            _home = transform.position;
-            _scale = transform.localScale;
-            _light = GetComponentInChildren<Light>();
+            pickup = GetComponent<VantagePickup>();
+            home = transform.position;
+            scale = transform.localScale;
+            lamp = GetComponentInChildren<Light>();
         }
 
         private void OnEnable() => VantageEvents.ItemPickedUp += onPicked;
@@ -31,28 +31,28 @@ namespace Vantage
 
         private void onPicked(string item)
         {
-            if (_flyStart >= 0 || _pickup == null || item != _pickup.item) return;
-            _flyStart = Time.time;
-            _flyFrom = transform.position;
+            if (flyStart >= 0 || pickup == null || item != pickup.item) return;
+            flyStart = Time.time;
+            flyFrom = transform.position;
             VantageAudio.Play(VantageSounds.KeyPickup, transform.position);
-            if (_light != null) _light.enabled = false;
+            if (lamp != null) lamp.enabled = false;
             VantageEvents.RaiseMessage(item + " acquired");
         }
 
         private void Update()
         {
-            if (_flyStart < 0)
+            if (flyStart < 0)
             {
-                transform.position = _home + Vector3.up * (Mathf.Sin(Time.time * FloatSpeed * Mathf.PI * 2f) * FloatHeight);
+                transform.position = home + Vector3.up * (Mathf.Sin(Time.time * FloatSpeed * Mathf.PI * 2f) * FloatHeight);
                 transform.Rotate(Vector3.up, SpinSpeed * Time.deltaTime, Space.World);
                 return;
             }
-            var t = Mathf.Clamp01((Time.time - _flyStart) / FlyTime);
+            var t = Mathf.Clamp01((Time.time - flyStart) / FlyTime);
             var player = VantageEvents.ActivePlayer();
-            var to = player != null ? VantagePhysics.AimPoint(player) : _flyFrom;
+            var to = player != null ? VantagePhysics.AimPoint(player) : flyFrom;
             // Up in an arc, then into the hands.
-            transform.position = Vector3.Lerp(_flyFrom, to, t * t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.4f;
-            transform.localScale = _scale * (1f - t * 0.8f);
+            transform.position = Vector3.Lerp(flyFrom, to, t * t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.4f;
+            transform.localScale = scale * (1f - t * 0.8f);
             transform.Rotate(Vector3.up, SpinSpeed * 4f * Time.deltaTime, Space.World);
             if (t >= 1f) gameObject.SetActive(false);
         }

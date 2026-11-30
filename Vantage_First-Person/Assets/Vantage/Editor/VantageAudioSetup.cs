@@ -85,6 +85,15 @@ namespace Vantage.EditorTools
                 { VantageSounds.KeySlotBeep, ("SFX", 1, true, 2, 30) },
                 { VantageSounds.GuideWind, ("Ambience", 1, true, 2, 30) },
                 { VantageSounds.GuideHeliRadio, ("SFX", 1, true, 2, 30) },
+                { VantageSounds.VoStart, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoLevel2, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoRifle, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoKey, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoLevel3, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoGrenades, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoHelipad, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoMech, ("UI", 0, false, 1, 50) },
+                { VantageSounds.VoEnd, ("UI", 0, false, 1, 50) },
             };
 
         private static bool isGuide(string name) => name.StartsWith("GUIDE_") || name == VantageSounds.KeySlotBeep;
@@ -132,12 +141,14 @@ namespace Vantage.EditorTools
                 bank = ScriptableObject.CreateInstance<VantageSoundBank>();
                 AssetDatabase.CreateAsset(bank, BankPath);
             }
+            // Events the code no longer has, with no file either.
+            bank.Events.RemoveAll(e => !VantageSounds.All.Contains(e.Name) && !e.Filled);
             foreach (var name in VantageSounds.All)
             {
                 if (bank.Events.Any(e => e.Name == name)) continue;
                 var d = Defaults.TryGetValue(name, out var v) ? v : ("SFX", 1f, false, 2f, 40f);
                 bank.Events.Add(new SoundEvent { Name = name, Group = d.Item1, Spatial = d.Item2, Loop = d.Item3, MinDistance = d.Item4, MaxDistance = d.Item5,
-                    Pitch = d.Item1 == "Music" || d.Item1 == "Ambience" || isGuide(name) || name == VantageSounds.BossReveal ? Vector2.one : new Vector2(0.95f, 1.05f),
+                    Pitch = d.Item1 == "Music" || d.Item1 == "Ambience" || isGuide(name) || name.StartsWith("VO_Guide_") || name == VantageSounds.BossReveal ? Vector2.one : new Vector2(0.95f, 1.05f),
                     Volume = isGuide(name) ? 0.8f : 1f });
             }
 

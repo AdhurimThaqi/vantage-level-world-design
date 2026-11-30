@@ -27,29 +27,29 @@ namespace Vantage
         [Tooltip("Closer than this to the head, the player's body is hidden (its shadow stays) instead of clipped.")]
         public float HideWithin = 0.45f;
 
-        private readonly RaycastHit[] _hits = new RaycastHit[32];
-        private readonly Collider[] _overlaps = new Collider[16];
-        private readonly Dictionary<Collider, bool> _blocks = new Dictionary<Collider, bool>();
-        private readonly List<Renderer> _playerRenderers = new List<Renderer>();
-        private readonly List<ShadowCastingMode> _playerModes = new List<ShadowCastingMode>();
-        private Camera _camera;
-        private float _baseNear = 0.1f;
-        private Transform _playerRoot;
-        private BaseActor _hiddenFor;
-        private bool _hidden;
+        private readonly RaycastHit[] hits = new RaycastHit[32];
+        private readonly Collider[] overlaps = new Collider[16];
+        private readonly Dictionary<Collider, bool> blockers = new Dictionary<Collider, bool>();
+        private readonly List<Renderer> playerRenderers = new List<Renderer>();
+        private readonly List<ShadowCastingMode> playerModes = new List<ShadowCastingMode>();
+        private Camera cam;
+        private float baseNear = 0.1f;
+        private Transform playerRoot;
+        private BaseActor hiddenFor;
+        private bool hidden;
         private static int Mask => VantagePhysics.Solid;
 
         private void Awake()
         {
-            _camera = GetComponent<Camera>();
-            _baseNear = _camera.nearClipPlane;
+            cam = GetComponent<Camera>();
+            baseNear = cam.nearClipPlane;
         }
 
         private void LateUpdate()
         {
             var player = VantageEvents.ActivePlayer();
             if (player == null) return;
-            _playerRoot = player.transform;
+            playerRoot = player.transform;
             keepClear(player, VantagePhysics.Eye(player));
         }
 
@@ -64,11 +64,11 @@ namespace Vantage
             var backfaces = Physics.queriesHitBackfaces;
             Physics.queriesHitBackfaces = true;
             var radius = clearRadius(head);
-            var count = Physics.SphereCastNonAlloc(head, radius, dir, _hits, distance, Mask, QueryTriggerInteraction.Ignore);
+            var count = Physics.SphereCastNonAlloc(head, radius, dir, hits, distance, Mask, QueryTriggerInteraction.Ignore);
             var nearest = distance;
             for (int i = 0; i < count; i++)
             {
-                var h = _hits[i];
+                var h = hits[i];
                 if (!blocks(h.collider)) continue;
                 nearest = Mathf.Min(nearest, Mathf.Max(0f, h.distance));
             }
@@ -77,7 +77,7 @@ namespace Vantage
                 transform.position = head + dir * nearest;
 
             // The near plane's corners must stay inside the clear sphere (about 1.6 × the near distance at 60°).
-            _camera.nearClipPlane = Mathf.Clamp(radius / 1.6f, MinNearPlane, _baseNear);
+            cam.nearClipPlane = Mathf.Clamp(radius / 1.6f, MinNearPlane, baseNear);
             hidePlayer(player, nearest < HideWithin);
         }
 
@@ -87,10 +87,10 @@ namespace Vantage
             var radius = Clearance;
             for (int step = 0; step < 4; step++, radius *= 0.6f)
             {
-                var n = Physics.OverlapSphereNonAlloc(head, radius, _overlaps, Mask, QueryTriggerInteraction.Ignore);
+                var n = Physics.OverlapSphereNonAlloc(head, radius, overlaps, Mask, QueryTriggerInteraction.Ignore);
                 var clear = true;
                 for (int i = 0; i < n && clear; i++)
-                    if (blocks(_overlaps[i])) clear = false;
+                    if (blocks(overlaps[i])) clear = false;
                 if (clear) return radius;
             }
             return Mathf.Max(0.03f, radius);
@@ -99,48 +99,48 @@ namespace Vantage
         /// <summary>Everything solid blocks, except the player and railings (named *Rail*, the model's and ours).</summary>
         private bool blocks(Collider c)
         {
-            if (c == null || (_playerRoot != null && c.transform.IsChildOf(_playerRoot))) return false;
-            if (_blocks.TryGetValue(c, out var b)) return b;
+            if (c == null || (playerRoot != null && c.transform.IsChildOf(playerRoot))) return false;
+            if (blockers.TryGetValue(c, out var b)) return b;
             b = true;
             for (var t = c.transform; t != null && b; t = t.parent)
                 if (t.name.Contains("Rail")) b = false;
-            _blocks[c] = b;
+            blockers[c] = b;
             return b;
         }
 
         /// <summary>With the camera pressed against the head, hide the body (shadow kept) instead of clipping into it.</summary>
         private void hidePlayer(BaseActor player, bool hide)
         {
-            if (_hiddenFor != player)
+            if (hiddenFor != player)
             {
                 showPlayer();
-                _hiddenFor = player;
-                _playerRenderers.Clear();
-                _playerModes.Clear();
+                hiddenFor = player;
+                playerRenderers.Clear();
+                playerModes.Clear();
                 foreach (var r in player.GetComponentsInChildren<Renderer>(true))
-                    if (!(r is ParticleSystemRenderer)) { _playerRenderers.Add(r); _playerModes.Add(r.shadowCastingMode); }
-                _hidden = false;
+                    if (!(r is ParticleSystemRenderer)) { playerRenderers.Add(r); playerModes.Add(r.shadowCastingMode); }
+                hidden = false;
             }
-            if (hide == _hidden) return;
-            _hidden = hide;
-            for (int i = 0; i < _playerRenderers.Count; i++)
-                if (_playerRenderers[i] != null)
-                    _playerRenderers[i].shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : _playerModes[i];
+            if (hide == hidden) return;
+            hidden = hide;
+            for (int i = 0; i < playerRenderers.Count; i++)
+                if (playerRenderers[i] != null)
+                    playerRenderers[i].shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : playerModes[i];
         }
 
         private void showPlayer()
         {
-            if (!_hidden) return;
-            for (int i = 0; i < _playerRenderers.Count; i++)
-                if (_playerRenderers[i] != null)
-                    _playerRenderers[i].shadowCastingMode = _playerModes[i];
-            _hidden = false;
+            if (!hidden) return;
+            for (int i = 0; i < playerRenderers.Count; i++)
+                if (playerRenderers[i] != null)
+                    playerRenderers[i].shadowCastingMode = playerModes[i];
+            hidden = false;
         }
 
         private void OnDisable()
         {
             showPlayer();
-            if (_camera != null) _camera.nearClipPlane = _baseNear;
+            if (cam != null) cam.nearClipPlane = baseNear;
         }
     }
 }

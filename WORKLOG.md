@@ -14,6 +14,25 @@ Entry format:
 
 ---
 
+## 2026-11-30 (2): The character's voice (nine ElevenLabs recordings) and no underscore names (Claude session)
+**Asked:** nine texts and mp3s for the character's voice; "use them as they are … make sure the voice is heared clearly and its synced and matched to the gameplay"; "one little thing i dont like is you start the variable name with a underscore".
+**Done:**
+- The 18 planned pilot lines replaced by the user's nine. Files renamed only (`1.mp3` … `9.mp3` to `VO_Guide_Start` … `VO_Guide_End`). Transcribed with word times (faster-whisper) and loudness measured (ffmpeg: -18.2 to -26.7 LUFS); cut points set in the measured pauses. `VantageVoice` (parts, moments, queue, subtitles), `VantageVoiceGain`, `VantageAudio.DipForVoice`, four Tuning values; `VantageGuide` is objectives only; a jump card; the end screen waits for the last words; Refresh removes empty events the code no longer has.
+- Every field in `Assets/Vantage` and `VANTAGE_Tower/Scripts` renamed without the underscore with a Roslyn tool (553 names, 3146 places, 49 files), `this.` where a local has the same name; our fields in `ThirdPersonInput` too. Backup of the scripts: the scratch folder's `backup12`.
+**Verified:** offline compile 0 errors before and after; every renamed place binds to the same field (0 differences); no serialized private fields were involved; RefreshBatch exit 0, `67 / 67 events filled`; the mp3s' checksums unchanged. Not played or heard in the game.
+**Open:** Play mode: each moment in `Audio_Production/Voice_Guide_Script.md`; loudness via Sound Board > Tuning (Voice Loudness, Voice Dip).
+
+## 2026-11-30: Tester feedback: guides, tutorial, trigger, rifle magazine, voice script (Claude session)
+**Asked:** "guide for the key, guide for medkit and basically for everything necessary in game. Rifle needs to have 35 bullets, fix when i aim sometimes it doesnt shoot … Add tutorial like on screen … for granade use the key G … thinking to add voices from eleven labs … good idea? and give me the text".
+**Done:**
+- Trigger, causes found by reading the template: a click was dropped between two shots (pistol 0.5 s), while the arms came up or after a hit; the gun was silently blocked within 1.2 m of anything in front (0.75 m zoomed); the wheel or an unowned number key put the gun away; a grenade in the hand swallowed aim and fire, and only Esc (pause) put it away; an empty gun waited for R; 0.4 s without aiming after every landing (small steps too); in cover the template can wait for a corner that isn't there. Fixed in `ThirdPersonInput`, `CharacterMotor` (marked VANTAGE change), the rig's `PostLandAimDelay` 0.1, and `VantageFireGuard` for the rest (logs the reason).
+- Rifle: `MagazineSize`/`LoadedBullets` 35 on the player's rig only.
+- `VantageGuide` (objective text, voice lines with subtitles, music dip), `VantageTutorial` (card, H), `VantageItemMarkers` (medkit, grenades), `VantageUI.Project`; HUD: "[G] Grenades n", "Too close to the wall", "Weapon away · click to draw"; no key arrow while the office is locked.
+- 18 `VO_Guide_*` events (sounds, bank, Sound Board); `Audio_Production/Voice_Guide_Script.md`.
+- Refresh Sound Bank run. CLAUDE.md, README, concept Revisions updated.
+**Verified:** offline compile 0 errors; RefreshBatch exit 0, no exceptions, `58 / 76 events filled` (the 18 are the voice lines to record), the bank diff only adds. Not played; which of the trigger causes the tester hit is not confirmed.
+**Open:** Play mode: see the 2026-11-30 line in CLAUDE.md's Known gaps. The user records the 18 lines. Pistol fire rate left at 2 shots/s (the user's call).
+
 ## 2026-11-25 (11): Check that Unity loads the new volumes (Claude session)
 **Asked:** "did u fix it in unity? … its important the unity version works well?"
 **Done:** opened the project in batch mode with Refresh Sound Bank to confirm the edited bank loads and keeps its volumes.

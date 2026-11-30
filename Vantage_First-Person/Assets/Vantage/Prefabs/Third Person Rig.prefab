@@ -489,8 +489,8 @@ MonoBehaviour:
     TallCover: {fileID: 8050390077750524881}
   LaserOverwrite: {fileID: 0}
   Character: {fileID: 6754027258319024350}
-  MagazineSize: 10
-  LoadedBullets: 10
+  MagazineSize: 35
+  LoadedBullets: 35
   BulletInventory: 10000
 --- !u!114 &4895931448019410075
 MonoBehaviour:
@@ -4172,7 +4172,7 @@ MonoBehaviour:
   CancelHurt: 1
   ThrowAngleOffset: 30
   MaxThrowAngle: 45
-  PostLandAimDelay: 0.4
+  PostLandAimDelay: 0.1
   ArmLiftDelay: 1.5
   ExplosionPreview: {fileID: 1919047050727100, guid: 687ec5d218af82d4e9de57410b27c356, type: 3}
   PathPreview: {fileID: 1790970934357660, guid: ff3628b51d914084a91cc2f6fc0b129b, type: 3}

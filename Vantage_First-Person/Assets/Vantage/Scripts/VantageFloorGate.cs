@@ -24,13 +24,13 @@ namespace Vantage
 
         public bool IsOpen { get; private set; }
 
-        private float _openedAt = -1f;
-        private Vector3 _panelStart;
-        private MaterialPropertyBlock _block;
+        private float openedAt = -1f;
+        private Vector3 panelStart;
+        private MaterialPropertyBlock block;
 
         private void Start()
         {
-            if (Panel != null) _panelStart = Panel.localPosition;
+            if (Panel != null) panelStart = Panel.localPosition;
             tint(Locked);
         }
 
@@ -39,7 +39,7 @@ namespace Vantage
         {
             if (IsOpen) return;
             IsOpen = true;
-            _openedAt = instant ? Time.time - 10f : Time.time;
+            openedAt = instant ? Time.time - 10f : Time.time;
             if (!instant && Panel != null) VantageAudio.Play(VantageSounds.ShutterRoll, transform.position);
             if (Blocker != null) Blocker.enabled = false;
             if (Obstacle != null) Obstacle.enabled = false;
@@ -50,19 +50,19 @@ namespace Vantage
         {
             if (!IsOpen || Panel == null) return;
             // The shutter rolls up over a second.
-            var t = Mathf.Clamp01((Time.time - _openedAt) / 1.2f);
-            Panel.localPosition = _panelStart + Vector3.up * Mathf.SmoothStep(0, 2.4f, t);
+            var t = Mathf.Clamp01((Time.time - openedAt) / 1.2f);
+            Panel.localPosition = panelStart + Vector3.up * Mathf.SmoothStep(0, 2.4f, t);
         }
 
         private void tint(Color c)
         {
             if (Lamp != null) Lamp.color = c;
             if (PanelRenderer == null) return;
-            _block ??= new MaterialPropertyBlock();
-            PanelRenderer.GetPropertyBlock(_block);
-            _block.SetColor("_BaseColor", new Color(c.r * 0.25f, c.g * 0.25f, c.b * 0.25f, 1f));
-            _block.SetColor("_EmissionColor", c * 0.9f);
-            PanelRenderer.SetPropertyBlock(_block);
+            block ??= new MaterialPropertyBlock();
+            PanelRenderer.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", new Color(c.r * 0.25f, c.g * 0.25f, c.b * 0.25f, 1f));
+            block.SetColor("_EmissionColor", c * 0.9f);
+            PanelRenderer.SetPropertyBlock(block);
         }
     }
 }

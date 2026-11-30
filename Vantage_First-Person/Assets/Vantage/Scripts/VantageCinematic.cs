@@ -12,9 +12,9 @@ namespace Vantage
     {
         public static bool Active { get; private set; }
 
-        private static ThirdPersonInput _input;
-        private static CharacterHealth _health;
-        private static Behaviour _follow, _fader;
+        private static ThirdPersonInput input;
+        private static CharacterHealth health;
+        private static Behaviour follow, fader;
 
         public static void Begin()
         {
@@ -23,15 +23,15 @@ namespace Vantage
             var player = VantageEvents.ActivePlayer();
             if (player != null)
             {
-                _input = switchOff(player.GetComponent<ThirdPersonInput>());
+                input = switchOff(player.GetComponent<ThirdPersonInput>());
                 var health = player.GetComponent<CharacterHealth>();
-                if (health != null && health.IsTakingDamage) { health.IsTakingDamage = false; _health = health; }
+                if (health != null && health.IsTakingDamage) { health.IsTakingDamage = false; VantageCinematic.health = health; }
             }
             var cam = Camera.main;
             if (cam != null)
             {
-                _follow = switchOff(cam.GetComponent<ThirdPersonCamera>());
-                _fader = switchOff(cam.GetComponent<VantageCameraFader>());
+                follow = switchOff(cam.GetComponent<ThirdPersonCamera>());
+                fader = switchOff(cam.GetComponent<VantageCameraFader>());
             }
             VantageEvents.RaiseCinematicStarted();
         }
@@ -40,10 +40,10 @@ namespace Vantage
         {
             if (!Active) return;
             Active = false;
-            if (_input != null) _input.enabled = true;
-            if (_health != null) _health.IsTakingDamage = true;
-            if (_follow != null) _follow.enabled = true;
-            if (_fader != null) _fader.enabled = true;
+            if (input != null) input.enabled = true;
+            if (health != null) health.IsTakingDamage = true;
+            if (follow != null) follow.enabled = true;
+            if (fader != null) fader.enabled = true;
             forget();
             VantageEvents.RaiseCinematicEnded();
         }
@@ -57,10 +57,10 @@ namespace Vantage
 
         private static void forget()
         {
-            _input = null;
-            _health = null;
-            _follow = null;
-            _fader = null;
+            input = null;
+            health = null;
+            follow = null;
+            fader = null;
         }
 
         // Play mode can be entered without a domain reload: start every play session without a takeover. A scene

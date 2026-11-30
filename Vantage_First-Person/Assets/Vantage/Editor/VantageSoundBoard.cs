@@ -82,6 +82,15 @@ namespace Vantage.EditorTools
             { VantageSounds.KeySlotBeep, "Guide: the key slot beeping once you have the key (L2)" },
             { VantageSounds.GuideWind, "Guide: wind at the breach to the open area (L3)" },
             { VantageSounds.GuideHeliRadio, "Guide: helicopter radio over the pad (finale)" },
+            { VantageSounds.VoStart, "The character's voice: the opening, when the player takes control" },
+            { VantageSounds.VoLevel2, "The character's voice: L1 cleared (first half) and arriving on level 2 (second half)" },
+            { VantageSounds.VoRifle, "The character's voice: the rifle picked up, and the second wave" },
+            { VantageSounds.VoKey, "The character's voice: L2 cleared, near the key, and the coin on level 2" },
+            { VantageSounds.VoLevel3, "The character's voice: the L2 gate open, and arriving on level 3" },
+            { VantageSounds.VoGrenades, "The character's voice: near the grenade bucket, and seeing the robot" },
+            { VantageSounds.VoHelipad, "The character's voice: L3 cleared, and arriving on the roof" },
+            { VantageSounds.VoMech, "The character's voice: the boss reveal" },
+            { VantageSounds.VoEnd, "The character's voice: the commander and the answer, in the extraction" },
         };
 
         private static readonly (string title, Func<string, bool> match)[] Categories =
@@ -90,19 +99,20 @@ namespace Vantage.EditorTools
             ("Interface and cutscenes", n => n.StartsWith("UI_") || n.StartsWith("CAM_")),
             ("Ambience", n => n.StartsWith("AMB_")),
             ("Guide (wayfinding)", n => n.StartsWith("GUIDE_") || n == VantageSounds.KeySlotBeep),
+            ("The character's voice", n => n.StartsWith("VO_Guide_")),
             ("Player and soldiers", n => n.StartsWith("FS_") || n.StartsWith("GUN_") || n.StartsWith("PLAYER_") || n.StartsWith("BODY_") || n.StartsWith("VO_")),
             ("Machines and boss", n => n.StartsWith("ROBOT_") || n.StartsWith("BOSS_") || n.StartsWith("DRONE_") || n.StartsWith("TURRET_") || n.StartsWith("HELI_")),
             ("Level", n => true),
         };
 
-        private Tab _tab;
-        private string _filter = "";
-        private bool _emptyOnly;
-        private Vector2 _scroll;
-        private readonly HashSet<string> _open = new HashSet<string>();
-        private VantageSoundBank _bank;
-        private SerializedObject _bankObject;
-        private readonly Dictionary<UnityEngine.Object, Editor> _editors = new Dictionary<UnityEngine.Object, Editor>();
+        private Tab tab;
+        private string filter = "";
+        private bool emptyOnly;
+        private Vector2 scroll;
+        private readonly HashSet<string> open = new HashSet<string>();
+        private VantageSoundBank bank;
+        private SerializedObject bankObject;
+        private readonly Dictionary<UnityEngine.Object, Editor> editors = new Dictionary<UnityEngine.Object, Editor>();
 
         [MenuItem("Vantage/Audio/Sound Board", priority = 59)]
         public static void Open() => GetWindow<VantageSoundBoard>("Sound Board").minSize = new Vector2(520, 400);
@@ -110,38 +120,38 @@ namespace Vantage.EditorTools
         private void OnDisable()
         {
             stopPreview();
-            if (_preview != null) DestroyImmediate(_preview.gameObject);
-            _preview = null;
-            foreach (var e in _editors.Values) if (e != null) DestroyImmediate(e);
-            _editors.Clear();
+            if (previewSource != null) DestroyImmediate(previewSource.gameObject);
+            previewSource = null;
+            foreach (var e in editors.Values) if (e != null) DestroyImmediate(e);
+            editors.Clear();
         }
 
         private void OnGUI()
         {
-            if (_bank == null) _bank = AssetDatabase.LoadAssetAtPath<VantageSoundBank>(VantageAudioSetup.BankPath);
+            if (bank == null) bank = AssetDatabase.LoadAssetAtPath<VantageSoundBank>(VantageAudioSetup.BankPath);
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                _tab = (Tab)GUILayout.Toolbar((int)_tab, new[] { "Events", "Mix", "Tuning" }, EditorStyles.toolbarButton, GUILayout.Width(240));
+                tab = (Tab)GUILayout.Toolbar((int)tab, new[] { "Events", "Mix", "Tuning" }, EditorStyles.toolbarButton, GUILayout.Width(240));
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button("Audio folder", EditorStyles.toolbarButton)) ping(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(VantageAudioSetup.AudioFolder));
-                if (GUILayout.Button("Refresh Sound Bank", EditorStyles.toolbarButton)) { VantageAudioSetup.Refresh(); _bank = null; GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("Refresh Sound Bank", EditorStyles.toolbarButton)) { VantageAudioSetup.Refresh(); bank = null; GUIUtility.ExitGUI(); }
             }
-            if (_bank == null)
+            if (bank == null)
             {
                 EditorGUILayout.HelpBox("No sound bank yet: press Refresh Sound Bank.", MessageType.Info);
                 return;
             }
-            if (_bankObject == null || _bankObject.targetObject != _bank) _bankObject = new SerializedObject(_bank);
-            _bankObject.Update();
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            switch (_tab)
+            if (bankObject == null || bankObject.targetObject != bank) bankObject = new SerializedObject(bank);
+            bankObject.Update();
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            switch (tab)
             {
                 case Tab.Events: events(); break;
                 case Tab.Mix: mix(); break;
-                case Tab.Tuning: EditorGUILayout.PropertyField(_bankObject.FindProperty("Tuning"), true); break;
+                case Tab.Tuning: EditorGUILayout.PropertyField(bankObject.FindProperty("Tuning"), true); break;
             }
             EditorGUILayout.EndScrollView();
-            _bankObject.ApplyModifiedProperties();
+            bankObject.ApplyModifiedProperties();
             followPreview();
         }
 
@@ -149,36 +159,36 @@ namespace Vantage.EditorTools
 
         private void events()
         {
-            var filled = _bank.Events.Count(e => e.Filled);
+            var filled = bank.Events.Count(e => e.Filled);
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField($"{filled} / {_bank.Events.Count} events have sound. Files: Assets/Audio/<folder>/EVENT.wav or EVENT_01.wav …, then Refresh Sound Bank.", EditorStyles.miniLabel);
+                EditorGUILayout.LabelField($"{filled} / {bank.Events.Count} events have sound. Files: Assets/Audio/<folder>/EVENT.wav or EVENT_01.wav …, then Refresh Sound Bank.", EditorStyles.miniLabel);
             }
             using (new EditorGUILayout.HorizontalScope())
             {
-                _filter = EditorGUILayout.TextField(_filter, EditorStyles.toolbarSearchField);
-                _emptyOnly = GUILayout.Toggle(_emptyOnly, "Empty only", GUILayout.Width(90));
+                filter = EditorGUILayout.TextField(filter, EditorStyles.toolbarSearchField);
+                emptyOnly = GUILayout.Toggle(emptyOnly, "Empty only", GUILayout.Width(90));
                 if (GUILayout.Button("Stop", GUILayout.Width(50))) stopPreview();
             }
-            var events = _bankObject.FindProperty("Events");
+            var events = bankObject.FindProperty("Events");
             var shown = new HashSet<int>();
             foreach (var (title, match) in Categories)
             {
                 var rows = new List<int>();
-                for (int i = 0; i < _bank.Events.Count; i++)
+                for (int i = 0; i < bank.Events.Count; i++)
                 {
-                    var e = _bank.Events[i];
+                    var e = bank.Events[i];
                     if (shown.Contains(i) || !match(e.Name)) continue;
                     shown.Add(i);
-                    if (_emptyOnly && e.Filled) continue;
-                    if (_filter.Length > 0 && e.Name.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) < 0
-                        && describe(e.Name).IndexOf(_filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (emptyOnly && e.Filled) continue;
+                    if (filter.Length > 0 && e.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0
+                        && describe(e.Name).IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     rows.Add(i);
                 }
                 if (rows.Count == 0) continue;
                 EditorGUILayout.Space(6);
                 EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
-                foreach (var i in rows) row(_bank.Events[i], events.GetArrayElementAtIndex(i));
+                foreach (var i in rows) row(bank.Events[i], events.GetArrayElementAtIndex(i));
             }
         }
 
@@ -186,17 +196,17 @@ namespace Vantage.EditorTools
         {
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
-                var open = _open.Contains(e.Name);
+                var open = this.open.Contains(e.Name);
                 var color = GUI.color;
                 if (!e.Filled) GUI.color = new Color(1f, 0.6f, 0.5f);
-                if (GUILayout.Button(open ? "▼" : "▶", EditorStyles.label, GUILayout.Width(14))) { if (open) _open.Remove(e.Name); else _open.Add(e.Name); }
+                if (GUILayout.Button(open ? "▼" : "▶", EditorStyles.label, GUILayout.Width(14))) { if (open) this.open.Remove(e.Name); else this.open.Add(e.Name); }
                 EditorGUILayout.LabelField(new GUIContent(e.Name, describe(e.Name)), EditorStyles.boldLabel, GUILayout.Width(170));
                 GUI.color = color;
                 EditorGUILayout.LabelField(e.Filled ? describe(e.Name) : "EMPTY (silent) · " + describe(e.Name), EditorStyles.miniLabel);
                 using (new EditorGUI.DisabledScope(!e.Filled))
                     if (GUILayout.Button("▶ Play", GUILayout.Width(56))) preview(e.Pick(), e);
             }
-            if (!_open.Contains(e.Name)) return;
+            if (!this.open.Contains(e.Name)) return;
             EditorGUI.indentLevel++;
             for (int i = 0; i < e.Clips.Count; i++)
                 using (new EditorGUILayout.HorizontalScope())
@@ -258,7 +268,7 @@ namespace Vantage.EditorTools
                 if (component == null) continue;
                 EditorGUILayout.Space(8);
                 EditorGUILayout.InspectorTitlebar(true, component);
-                if (!_editors.TryGetValue(component, out var editor) || editor == null) _editors[component] = editor = Editor.CreateEditor(component);
+                if (!editors.TryGetValue(component, out var editor) || editor == null) editors[component] = editor = Editor.CreateEditor(component);
                 editor.OnInspectorGUI();
             }
         }
@@ -269,41 +279,41 @@ namespace Vantage.EditorTools
 
         // Preview through a hidden source at the event's own volume, pitch (middle of its range) and mixer group
         // (2026-11-25: the editor's clip preview played every file at full volume, so a Volume change was never heard).
-        private static AudioSource _preview;
-        private static SoundEvent _previewing;
+        private static AudioSource previewSource;
+        private static SoundEvent previewing;
 
         private static void preview(AudioClip clip, SoundEvent e)
         {
             if (clip == null) return;
             stopPreview();
-            if (_preview == null)
+            if (previewSource == null)
             {
                 var go = EditorUtility.CreateGameObjectWithHideFlags("Sound Board Preview", HideFlags.HideAndDontSave, typeof(AudioSource));
-                _preview = go.GetComponent<AudioSource>();
-                _preview.playOnAwake = false;
-                _preview.spatialBlend = 0f;
+                previewSource = go.GetComponent<AudioSource>();
+                previewSource.playOnAwake = false;
+                previewSource.spatialBlend = 0f;
             }
-            _previewing = e;
-            _preview.clip = clip;
-            _preview.loop = e.Loop;
-            _preview.volume = e.Volume;
-            _preview.pitch = (e.Pitch.x + e.Pitch.y) * 0.5f;
+            previewing = e;
+            previewSource.clip = clip;
+            previewSource.loop = e.Loop;
+            previewSource.volume = e.Volume;
+            previewSource.pitch = (e.Pitch.x + e.Pitch.y) * 0.5f;
             var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(VantageMixerBuilder.Path);
             var groups = mixer != null ? mixer.FindMatchingGroups(e.Group) : null;
-            _preview.outputAudioMixerGroup = groups != null && groups.Length > 0 ? groups[0] : null;
-            _preview.Play();
+            previewSource.outputAudioMixerGroup = groups != null && groups.Length > 0 ? groups[0] : null;
+            previewSource.Play();
         }
 
         private static void stopPreview()
         {
-            if (_preview != null) _preview.Stop();
-            _previewing = null;
+            if (previewSource != null) previewSource.Stop();
+            previewing = null;
         }
 
         /// <summary>A Volume moved while its preview plays: heard at once.</summary>
         private static void followPreview()
         {
-            if (_preview != null && _previewing != null && _preview.isPlaying) _preview.volume = _previewing.Volume;
+            if (previewSource != null && previewing != null && previewSource.isPlaying) previewSource.volume = previewing.Volume;
         }
 
         private static void ping(UnityEngine.Object o)

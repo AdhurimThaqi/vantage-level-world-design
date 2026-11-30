@@ -48,20 +48,20 @@ namespace Vantage
         public int Changes { get; private set; }
 
         private const int Level3 = 3;
-        private AudioSource _bed, _fading;
-        private float _nextPoll, _candidateSince, _fadeStart = -100f, _nextDebris, _bedTarget, _fadingFrom;
-        private bool _blending;
-        private int _candidate = -1;
-        private Zone _from, _to;
+        private AudioSource bed, fading;
+        private float nextPoll, candidateSince, fadeStart = -100f, nextDebris, bedTarget, fadingFrom;
+        private bool blending;
+        private int candidate = -1;
+        private Zone from, to;
 
         private void Update()
         {
-            if (Time.time >= _nextPoll)
+            if (Time.time >= nextPoll)
             {
-                _nextPoll = Time.time + Poll;
+                nextPoll = Time.time + Poll;
                 var zone = zoneNow();
-                if (zone != _candidate) { _candidate = zone; _candidateSince = Time.time; }
-                if (zone >= 0 && zone != Current && Time.time - _candidateSince >= (Current < 0 ? 0f : Settle)) enter(zone);
+                if (zone != candidate) { candidate = zone; candidateSince = Time.time; }
+                if (zone >= 0 && zone != Current && Time.time - candidateSince >= (Current < 0 ? 0f : Settle)) enter(zone);
             }
             blend();
             debris();
@@ -78,42 +78,42 @@ namespace Vantage
 
         private void enter(int zone)
         {
-            _from = Current >= 0 ? Zones[Current] : Zones[zone];
-            _to = Zones[zone];
+            from = Current >= 0 ? Zones[Current] : Zones[zone];
+            to = Zones[zone];
             Current = zone;
             Changes++;
-            if (_fading != null) VantageAudio.Stop(_fading);
-            _fading = _bed;
-            _fadingFrom = _fading != null ? _fading.volume : 0f;
+            if (fading != null) VantageAudio.Stop(fading);
+            fading = bed;
+            fadingFrom = fading != null ? fading.volume : 0f;
             // No synthesised stand-in (2026-11-16): the filtered-noise wind outside sounded like a broken speaker.
-            _bed = VantageAudio.PlayLoop(_to.Bed, null);
-            _bedTarget = VantageAudio.Has(_to.Bed) ? VantageAudio.Instance.Bank.Find(_to.Bed).Volume : 0.5f;
-            if (_bed != null) _bed.volume = 0f;
-            _fadeStart = Time.time;
-            _blending = true;
-            Debug.Log($"[Vantage] Audio zone: {_to.Name} at {Time.timeSinceLevelLoad:F1} s (bed {(_bed != null ? _to.Bed : "none")}, reverb room {_to.Room} decay {_to.Decay} wet {_to.Wet}, {Fade} s blend).");
+            bed = VantageAudio.PlayLoop(to.Bed, null);
+            bedTarget = VantageAudio.Has(to.Bed) ? VantageAudio.Instance.Bank.Find(to.Bed).Volume : 0.5f;
+            if (bed != null) bed.volume = 0f;
+            fadeStart = Time.time;
+            blending = true;
+            Debug.Log($"[Vantage] Audio zone: {to.Name} at {Time.timeSinceLevelLoad:F1} s (bed {(bed != null ? to.Bed : "none")}, reverb room {to.Room} decay {to.Decay} wet {to.Wet}, {Fade} s blend).");
         }
 
         /// <summary>The bed crossfade and the reverb ease, while a change is under way.</summary>
         private void blend()
         {
-            if (!_blending) return;
-            var k = Mathf.Clamp01((Time.time - _fadeStart) / Mathf.Max(0.01f, Fade));
-            if (_bed != null) _bed.volume = (VantageAudio.Has(_to.Bed) ? VantageAudio.EventVolume(_to.Bed) : _bedTarget) * k;   // live Sound Board volume
-            if (_fading != null) _fading.volume = _fadingFrom * (1f - k);
+            if (!blending) return;
+            var k = Mathf.Clamp01((Time.time - fadeStart) / Mathf.Max(0.01f, Fade));
+            if (bed != null) bed.volume = (VantageAudio.Has(to.Bed) ? VantageAudio.EventVolume(to.Bed) : bedTarget) * k;   // live Sound Board volume
+            if (fading != null) fading.volume = fadingFrom * (1f - k);
             var s = Mathf.SmoothStep(0f, 1f, k);
-            VantageAudio.SetParameter("ReverbRoom", Mathf.Lerp(_from.Room, _to.Room, s));
-            VantageAudio.SetParameter("ReverbDecay", Mathf.Lerp(_from.Decay, _to.Decay, s));
-            VantageAudio.SetParameter("ReverbWet", Mathf.Lerp(_from.Wet, _to.Wet, s));
+            VantageAudio.SetParameter("ReverbRoom", Mathf.Lerp(from.Room, to.Room, s));
+            VantageAudio.SetParameter("ReverbDecay", Mathf.Lerp(from.Decay, to.Decay, s));
+            VantageAudio.SetParameter("ReverbWet", Mathf.Lerp(from.Wet, to.Wet, s));
             if (k < 1f) return;
-            if (_fading != null) { VantageAudio.Stop(_fading); _fading = null; }
-            _blending = false;
+            if (fading != null) { VantageAudio.Stop(fading); fading = null; }
+            blending = false;
         }
 
         private void debris()
         {
-            if (Current != Level3 || Time.time < _nextDebris) return;
-            _nextDebris = Time.time + UnityEngine.Random.Range(DebrisEvery.x, DebrisEvery.y);
+            if (Current != Level3 || Time.time < nextDebris) return;
+            nextDebris = Time.time + UnityEngine.Random.Range(DebrisEvery.x, DebrisEvery.y);
             if (!VantageAudio.Has(VantageSounds.AmbDebris)) return;
             var player = VantageEvents.ActivePlayer();
             if (player == null) return;

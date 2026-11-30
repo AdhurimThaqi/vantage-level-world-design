@@ -33,14 +33,14 @@ namespace Vantage
         /// <summary>The arrow sits at the screen edge (the goal is off screen or behind the camera).</summary>
         public bool AtEdge { get; private set; }
 
-        private RectTransform _root, _marker, _arrow;
-        private TMP_Text _label;
-        private Image _arrowImage;
-        private Camera _camera;
-        private VantageArsenal _arsenal;
-        private Transform _pistol;
-        private string _shownLabel;
-        private int _shownMetres = -1;
+        private RectTransform root, marker, arrow;
+        private TMP_Text label;
+        private Image arrowImage;
+        private Camera cam;
+        private VantageArsenal arsenal;
+        private Transform pistol;
+        private string shownLabel;
+        private int shownMetres = -1;
 
         private void Awake() => Instance = this;
         private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -48,43 +48,43 @@ namespace Vantage
         /// <summary>Builds the arrow under the HUD root.</summary>
         public void Build(RectTransform hud)
         {
-            _root = hud;
-            _marker = VantageUI.Rect("Goal Arrow", hud, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52, 52));
-            _arrow = VantageUI.Rect("Arrow", _marker, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46));
-            _arrowImage = VantageUI.Image(_arrow, VantageUI.Accent, VantageUI.Arrow);
-            _label = VantageUI.Text(_marker, "Goal", 26, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0, -46), new Vector2(360, 28));
-            _label.color = VantageUI.Accent;
-            _marker.gameObject.SetActive(false);
+            root = hud;
+            marker = VantageUI.Rect("Goal Arrow", hud, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52, 52));
+            arrow = VantageUI.Rect("Arrow", marker, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46));
+            arrowImage = VantageUI.Image(arrow, VantageUI.Accent, VantageUI.Arrow);
+            label = VantageUI.Text(marker, "Goal", 26, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0, -46), new Vector2(360, 28));
+            label.color = VantageUI.Accent;
+            marker.gameObject.SetActive(false);
         }
 
         private void Start()
         {
-            _arsenal = GetComponent<VantageArsenal>();
+            arsenal = GetComponent<VantageArsenal>();
             foreach (var pickup in FindObjectsByType<WeaponPickup>(FindObjectsSortMode.None))
-                if (pickup.WeaponName == PistolName) _pistol = pickup.transform;
+                if (pickup.WeaponName == PistolName) pistol = pickup.transform;
         }
 
         private void LateUpdate()
         {
-            if (_marker == null) return;
+            if (marker == null) return;
             var name = pick(out var goal);
             var player = VantageEvents.ActivePlayer();
             var distance = player != null ? Vector3.Distance(player.transform.position, goal) : 0f;
             Visible = name != null && player != null && distance > HideWithin;
             GoalName = name;
             Goal = goal;
-            if (_marker.gameObject.activeSelf != Visible) _marker.gameObject.SetActive(Visible);
+            if (marker.gameObject.activeSelf != Visible) marker.gameObject.SetActive(Visible);
             if (!Visible) { AtEdge = false; return; }
-            if (_camera == null || !_camera.isActiveAndEnabled) _camera = Camera.main;
-            if (_camera == null) return;
+            if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
+            if (cam == null) return;
             place(goal + Vector3.up * Lift);
 
             var metres = Mathf.RoundToInt(distance);
-            if (!ReferenceEquals(name, _shownLabel) || metres != _shownMetres)
+            if (!ReferenceEquals(name, shownLabel) || metres != shownMetres)
             {
-                _shownLabel = name;
-                _shownMetres = metres;
-                _label.text = VantageUI.Caps($"{name} {metres} m");
+                shownLabel = name;
+                shownMetres = metres;
+                label.text = VantageUI.Caps($"{name} {metres} m");
             }
         }
 
@@ -94,9 +94,9 @@ namespace Vantage
             goal = Vector3.zero;
             var levels = VantageTowerLevels.Instance;
             if (levels == null || levels.Completed) return null;
-            if (_arsenal != null && !_arsenal.IsUnlocked(PistolName) && _pistol != null && _pistol.gameObject.activeInHierarchy)
+            if (arsenal != null && !arsenal.IsUnlocked(PistolName) && pistol != null && pistol.gameObject.activeInHierarchy)
             {
-                goal = _pistol.position;
+                goal = pistol.position;
                 return "Pistol";
             }
             var alarm = VantageAlarm.Instance;
@@ -110,6 +110,8 @@ namespace Vantage
             }
             var guide = VantageGoalSound.Instance;
             if (guide == null || guide.Anchor == null) return null;
+            // The key lies behind the office door until the second wave opens it: no arrow at a locked door (2026-11-30).
+            if (guide.Current == VantageGoalSound.FindKey && levels.SecondWavePending) return null;
             var label = labelOf(guide.Current);
             if (label != null) goal = guide.Anchor.position;
             return label;
@@ -134,26 +136,12 @@ namespace Vantage
         /// <summary>Over the goal when it is on screen; otherwise at the edge, pointing towards it.</summary>
         private void place(Vector3 world)
         {
-            var screen = _camera.WorldToScreenPoint(world);
-            var behind = screen.z < 0f;
-            if (behind) screen = new Vector3(Screen.width - screen.x, Screen.height - screen.y, 0f);   // mirrored: the side it is on
-            var size = _root.rect.size;
-            var scale = size.x / Mathf.Max(1f, Screen.width);
-            var local = new Vector2((screen.x - Screen.width * 0.5f) * scale, (screen.y - Screen.height * 0.5f) * scale);
-            var half = size * 0.5f - new Vector2(EdgeMargin, EdgeMargin);
-            AtEdge = behind || Mathf.Abs(local.x) > half.x || Mathf.Abs(local.y) > half.y;
-            if (AtEdge)
-            {
-                if (behind && local.sqrMagnitude < 1f) local = Vector2.down;
-                var k = Mathf.Min(half.x / Mathf.Max(0.01f, Mathf.Abs(local.x)), half.y / Mathf.Max(0.01f, Mathf.Abs(local.y)));
-                local *= k;   // onto the margin rectangle, along the line from the centre
-                _arrow.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg - 90f);
-            }
-            else
-                _arrow.localEulerAngles = new Vector3(0, 0, 180f);   // hanging over the goal, pointing down at it
-            _marker.anchoredPosition = local;
+            var local = VantageUI.Project(cam, root, world, EdgeMargin, out var edge, out var angle);
+            AtEdge = edge;
+            arrow.localEulerAngles = new Vector3(0, 0, angle);
+            marker.anchoredPosition = local;
             var pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 4f);
-            _arrowImage.color = new Color(VantageUI.Accent.r, VantageUI.Accent.g, VantageUI.Accent.b, AtEdge ? 1f : pulse);
+            arrowImage.color = new Color(VantageUI.Accent.r, VantageUI.Accent.g, VantageUI.Accent.b, AtEdge ? 1f : pulse);
         }
     }
 }

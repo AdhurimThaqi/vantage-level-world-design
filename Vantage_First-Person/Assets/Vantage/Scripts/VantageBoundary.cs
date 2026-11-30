@@ -32,8 +32,8 @@ namespace Vantage
         public event Action<Zone> PlayerZoneChanged;
 
         private const float CheckInterval = 0.2f;
-        private float _nextCheck, _warningSince = -1f;
-        private bool _graceUsed;
+        private float nextCheck, warningSince = -1f;
+        private bool graceUsed;
 
         private void Awake() => Instance = this;
 
@@ -62,8 +62,8 @@ namespace Vantage
 
         private void Update()
         {
-            if (Time.time < _nextCheck) return;
-            _nextCheck = Time.time + CheckInterval;
+            if (Time.time < nextCheck) return;
+            nextCheck = Time.time + CheckInterval;
 
             var player = VantageEvents.ActivePlayer();
             Enforcing = player != null && player.IsAlive && !VantageCinematic.Active;
@@ -72,13 +72,13 @@ namespace Vantage
             // Grace: continuous time in the warning band. Only the free zone (or the tower) resets it.
             if (zone == Zone.Warning)
             {
-                if (_warningSince < 0f && !_graceUsed) _warningSince = Time.time;
-                if (_graceUsed || Time.time - _warningSince >= GraceSeconds) { _graceUsed = true; zone = Zone.Kill; }
+                if (warningSince < 0f && !graceUsed) warningSince = Time.time;
+                if (graceUsed || Time.time - warningSince >= GraceSeconds) { graceUsed = true; zone = Zone.Kill; }
             }
             else if (zone == Zone.Free || zone == Zone.Inside)
             {
-                _warningSince = -1f;
-                _graceUsed = false;
+                warningSince = -1f;
+                graceUsed = false;
             }
 
             if (zone == PlayerZone) return;

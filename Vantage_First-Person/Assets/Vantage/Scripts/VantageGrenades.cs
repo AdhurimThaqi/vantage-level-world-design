@@ -12,20 +12,20 @@ namespace Vantage
     /// </summary>
     public class VantageGrenades : MonoBehaviour
     {
-        public const string HowTo = "Hold G to aim a grenade, left click to throw";
+        public const string HowTo = "Press G: take out a grenade   ·   left click: throw   ·   right click: put away";
 
         public static VantageGrenades Instance { get; private set; }
         public static int Count => VantageRun.Grenades;
         /// <summary>The how-to line the HUD shows (null: none): from the first pickup until the first throw.</summary>
         public static string Hint => VantageRun.Grenades > 0 && !VantageRun.GrenadeTaught ? HowTo : null;
 
-        private CharacterMotor _motor;
-        private bool _wasThrowing;
+        private CharacterMotor motor;
+        private bool wasThrowing;
 
         private void Awake()
         {
             Instance = this;
-            _motor = GetComponent<CharacterMotor>();
+            motor = GetComponent<CharacterMotor>();
             ThirdPersonInput.CanTakeGrenade = () => VantageRun.Grenades > 0;
         }
 
@@ -44,18 +44,18 @@ namespace Vantage
 
         private void Update()
         {
-            if (_motor == null) return;
+            if (motor == null) return;
             // One grenade per throw, counted as the throw starts.
-            var throwing = _motor.IsThrowingGrenade;
-            if (throwing && !_wasThrowing && VantageRun.Grenades > 0)
+            var throwing = motor.IsThrowingGrenade;
+            if (throwing && !wasThrowing && VantageRun.Grenades > 0)
             {
                 VantageRun.Grenades--;
                 VantageRun.GrenadeTaught = true;
             }
-            _wasThrowing = throwing;
+            wasThrowing = throwing;
             // Out of grenades with one out in the hand (taken just as the last left): put it away.
-            if (VantageRun.Grenades <= 0 && _motor.HasGrenadeInHand && !throwing)
-                _motor.InputCancelGrenade();
+            if (VantageRun.Grenades <= 0 && motor.HasGrenadeInHand && !throwing)
+                motor.InputCancelGrenade();
         }
     }
 }

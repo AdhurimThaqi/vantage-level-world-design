@@ -36,13 +36,13 @@ namespace Vantage
         /// <summary>The menu is up (the intro waits for Play).</summary>
         public bool Showing { get; private set; }
         /// <summary>Showing, or about to show on this load (the level music waits for it: VantageMusic).</summary>
-        public bool Holding => Showing || _pending;
+        public bool Holding => Showing || pending;
         /// <summary>The pause menu is up (time stopped, sound paused).</summary>
         public bool Paused { get; private set; }
         /// <summary>The game is paused (the HUD and the minimap hide under the pause menu).</summary>
         public static bool GamePaused => Instance != null && Instance.Paused;
         /// <summary>The pause menu may open now: in play, not on the title screen, in a cutscene or dead.</summary>
-        public bool CanPause => !Showing && !_pending && !Paused && !VantageCinematic.Active && VantageEvents.ActivePlayer() != null;
+        public bool CanPause => !Showing && !pending && !Paused && !VantageCinematic.Active && VantageEvents.ActivePlayer() != null;
         [Tooltip("Fade-out of the title-screen music (MUS_Menu) after Play, in seconds.")]
         public float MusicFade = 1.5f;
 
@@ -54,26 +54,26 @@ namespace Vantage
         private const float SwayDegrees = 8f, SwaySpeed = 0.11f, Distance = 38f, Height = 1.8f, Turn = 20f;
 
         private enum Page { Main, Pause, Settings, Controls, Credits }
-        private Page _page;
-        private int _selected;
-        private bool _play, _title;
-        private float _shownAt, _pausedAt;
-        private int _confirm = -1;   // a pause row waiting for its second press (Main menu, Quit)
-        private Behaviour _input;    // the player's input, switched off while paused
+        private Page page;
+        private int selected;
+        private bool play, title;
+        private float shownAt, pausedAt;
+        private int confirming = -1;   // a pause row waiting for its second press (Main menu, Quit)
+        private Behaviour input;    // the player's input, switched off while paused
 
-        private Camera _camera;
-        private Vector3 _centre, _toCamera, _lookAt;
-        private RectTransform _canvas;
-        private Image _cover;
-        private readonly List<Row> _main = new List<Row>(), _pause = new List<Row>(), _settings = new List<Row>();
-        private RectTransform _mainPanel, _pausePanel, _settingsPanel, _controlsPanel, _creditsPanel;
-        private readonly List<Behaviour> _mouseLocks = new List<Behaviour>();
-        private GameObject _helicopter;
-        private AudioSource _rotor;
-        private AudioSource _music;
-        private bool _pending;
-        private Transform _mainRotor, _tailRotor;
-        private float _heliAngle;
+        private Camera cam;
+        private Vector3 centre, toCamera, lookAt;
+        private RectTransform canvas;
+        private Image cover;
+        private readonly List<Row> main = new List<Row>(), pause = new List<Row>(), settings = new List<Row>();
+        private RectTransform mainPanel, pausePanel, settingsPanel, controlsPanel, creditsPanel;
+        private readonly List<Behaviour> mouseLocks = new List<Behaviour>();
+        private GameObject helicopter;
+        private AudioSource rotor;
+        private AudioSource music;
+        private bool pending;
+        private Transform mainRotor, tailRotor;
+        private float heliAngle;
 
         private class Row
         {
@@ -92,15 +92,15 @@ namespace Vantage
             ApplySettings();
             if (!VantageRun.MenuShown) build(true);   // black from the first frame, until the intro hands over the camera
             // The intro runs the menu on a session's first run (VantageIntro.Start: checkpoint 0, intro not played).
-            _pending = !VantageRun.MenuShown && (!VantageRun.Started || (VantageRun.Checkpoint == 0 && !VantageRun.IntroPlayed));
+            pending = !VantageRun.MenuShown && (!VantageRun.Started || (VantageRun.Checkpoint == 0 && !VantageRun.IntroPlayed));
         }
 
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
             if (Paused) { Time.timeScale = 1f; AudioListener.pause = false; }
-            if (_canvas != null) Destroy(_canvas.gameObject);
-            if (_helicopter != null) Destroy(_helicopter);
+            if (canvas != null) Destroy(canvas.gameObject);
+            if (helicopter != null) Destroy(helicopter);
         }
 
         /// <summary>Volumes, mouse sensitivity and quality from PlayerPrefs (every scene load; the menu or not).</summary>
@@ -120,29 +120,29 @@ namespace Vantage
         /// <summary>Shows the menu with the camera VantageIntro has taken over; ends when Play is chosen.</summary>
         public IEnumerator Run(Camera camera, Vector3 towerCentre, Bounds towerArea, Vector3 entranceFacing)
         {
-            _camera = camera;
-            _centre = new Vector3(towerCentre.x, towerArea.min.y, towerCentre.z);
-            _lookAt = _centre + Vector3.up * towerArea.size.y * 0.8f;   // looking up at it from the ground
+            cam = camera;
+            centre = new Vector3(towerCentre.x, towerArea.min.y, towerCentre.z);
+            lookAt = centre + Vector3.up * towerArea.size.y * 0.8f;   // looking up at it from the ground
             entranceFacing.y = 0;
-            _toCamera = Quaternion.Euler(0, Turn, 0) * (entranceFacing.sqrMagnitude > 0.01f ? entranceFacing.normalized : Vector3.back);
+            toCamera = Quaternion.Euler(0, Turn, 0) * (entranceFacing.sqrMagnitude > 0.01f ? entranceFacing.normalized : Vector3.back);
             foreach (var m in FindObjectsByType<MouseLock>(FindObjectsSortMode.None))
-                if (m.enabled) { m.enabled = false; _mouseLocks.Add(m); }
+                if (m.enabled) { m.enabled = false; mouseLocks.Add(m); }
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            if (_canvas == null) build(true);
+            if (canvas == null) build(true);
             spawnHelicopter();
             Showing = true;
-            _pending = false;
-            _shownAt = Time.time;
-            _music = VantageAudio.PlayLoop(VantageSounds.MusMenu, null);
-            while (!_play) yield return null;
+            pending = false;
+            shownAt = Time.time;
+            music = VantageAudio.PlayLoop(VantageSounds.MusMenu, null);
+            while (!play) yield return null;
 
             Showing = false;
-            VantageAudio.Stop(_music, MusicFade);
-            Destroy(_canvas.gameObject);
-            if (_helicopter != null) Destroy(_helicopter);
-            VantageAudio.Stop(_rotor, VantageAudio.Tuning.MenuRotorFade);
-            foreach (var m in _mouseLocks) if (m != null) m.enabled = true;
+            VantageAudio.Stop(music, MusicFade);
+            Destroy(canvas.gameObject);
+            if (helicopter != null) Destroy(helicopter);
+            VantageAudio.Stop(rotor, VantageAudio.Tuning.MenuRotorFade);
+            foreach (var m in mouseLocks) if (m != null) m.enabled = true;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
@@ -151,7 +151,7 @@ namespace Vantage
         public void Play()
         {
             ui(VantageSounds.UiSelect);
-            _play = true;
+            play = true;
         }
 
         public void OpenSettings() => show(Page.Settings);
@@ -160,8 +160,8 @@ namespace Vantage
         /// <summary>To the first page: the title's main page, or the pause page.</summary>
         public void Back() => show(home);
 
-        private Page home => _title ? Page.Main : Page.Pause;
-        private List<Row> rowsOf(Page page) => page == Page.Main ? _main : page == Page.Pause ? _pause : page == Page.Settings ? _settings : null;
+        private Page home => title ? Page.Main : Page.Pause;
+        private List<Row> rowsOf(Page page) => page == Page.Main ? main : page == Page.Pause ? pause : page == Page.Settings ? settings : null;
 
         #region Pause
 
@@ -170,13 +170,13 @@ namespace Vantage
         {
             if (!CanPause) return;
             Paused = true;
-            _pausedAt = Time.realtimeSinceStartup;
+            pausedAt = Time.realtimeSinceStartup;
             Time.timeScale = 0f;
             AudioListener.pause = true;   // the menu's own clicks ignore it (ui())
             var player = VantageEvents.ActivePlayer();
             var input = player != null ? player.GetComponent<ThirdPersonInput>() : null;
-            _input = input != null && input.enabled ? input : null;   // the bot drives the player with it off
-            if (_input != null) _input.enabled = false;
+            this.input = input != null && input.enabled ? input : null;   // the bot drives the player with it off
+            if (this.input != null) this.input.enabled = false;
             lockMouse(false);
             build(false);
             ui(VantageSounds.UiSelect);
@@ -211,9 +211,9 @@ namespace Vantage
             Paused = false;
             Time.timeScale = 1f;
             AudioListener.pause = false;
-            VantageRun.StartTime += Time.realtimeSinceStartup - _pausedAt;   // paused time is not run time
-            if (_canvas != null) Destroy(_canvas.gameObject);
-            _canvas = null;
+            VantageRun.StartTime += Time.realtimeSinceStartup - pausedAt;   // paused time is not run time
+            if (canvas != null) Destroy(canvas.gameObject);
+            canvas = null;
         }
 
         private IEnumerator giveControlBack()
@@ -221,8 +221,8 @@ namespace Vantage
             while (Input.GetMouseButton(0)) yield return null;   // the click on Resume must not fire a shot
             yield return null;
             if (Paused) yield break;
-            if (_input != null) _input.enabled = true;
-            _input = null;
+            if (input != null) input.enabled = true;
+            input = null;
             lockMouse(true);
         }
 
@@ -231,12 +231,12 @@ namespace Vantage
         {
             if (!locked)
             {
-                _mouseLocks.Clear();
+                mouseLocks.Clear();
                 foreach (var m in FindObjectsByType<MouseLock>(FindObjectsSortMode.None))
-                    if (m.enabled) { m.enabled = false; _mouseLocks.Add(m); }
+                    if (m.enabled) { m.enabled = false; mouseLocks.Add(m); }
             }
             else
-                foreach (var m in _mouseLocks) if (m != null) m.enabled = true;
+                foreach (var m in mouseLocks) if (m != null) m.enabled = true;
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !locked;
         }
@@ -265,15 +265,15 @@ namespace Vantage
             }
             if (Showing)
             {
-                var t = Time.time - _shownAt;
-                if (_cover != null) _cover.color = new Color(0, 0, 0, 1f - Mathf.Clamp01(t / 1.5f));
+                var t = Time.time - shownAt;
+                if (cover != null) cover.color = new Color(0, 0, 0, 1f - Mathf.Clamp01(t / 1.5f));
                 flyHelicopter();
             }
 
-            var rows = rowsOf(_page);
-            if (Input.GetKeyDown(KeyCode.Escape) || (Paused && _page == Page.Pause && Input.GetKeyDown(KeyCode.P)))
+            var rows = rowsOf(page);
+            if (Input.GetKeyDown(KeyCode.Escape) || (Paused && page == Page.Pause && Input.GetKeyDown(KeyCode.P)))
             {
-                if (_page != home) Back();
+                if (page != home) Back();
                 else if (Paused) Resume();
                 return;
             }
@@ -284,17 +284,17 @@ namespace Vantage
             }
             if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) MoveSelection(-1);
             if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow)) MoveSelection(+1);
-            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) rows[_selected].Act(-1);
-            if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) rows[_selected].Act(+1);
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) rows[_selected].Act(0);
+            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) rows[selected].Act(-1);
+            if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) rows[selected].Act(+1);
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) rows[selected].Act(0);
 
             // Mouse: hover selects, a click chooses (on a setting: left half lowers, right half raises).
-            if (Input.mousePosition == _lastMouse && !Input.GetMouseButtonDown(0)) return;
-            _lastMouse = Input.mousePosition;
+            if (Input.mousePosition == lastMouse && !Input.GetMouseButtonDown(0)) return;
+            lastMouse = Input.mousePosition;
             for (int i = 0; i < rows.Count; i++)
             {
                 if (!RectTransformUtility.RectangleContainsScreenPoint(rows[i].Rect, Input.mousePosition, null)) continue;
-                if (i != _selected) select(i);
+                if (i != selected) select(i);
                 if (Input.GetMouseButtonDown(0))
                 {
                     if (rows[i].Value == null) rows[i].Act(0);
@@ -307,18 +307,18 @@ namespace Vantage
             }
         }
 
-        private Vector3 _lastMouse;
+        private Vector3 lastMouse;
 
         private void LateUpdate()
         {
-            if (!Showing || _camera == null) return;
-            var t = Time.time - _shownAt;
-            var dir = Quaternion.Euler(0, Mathf.Sin(t * SwaySpeed) * SwayDegrees, 0) * _toCamera;
+            if (!Showing || cam == null) return;
+            var t = Time.time - shownAt;
+            var dir = Quaternion.Euler(0, Mathf.Sin(t * SwaySpeed) * SwayDegrees, 0) * toCamera;
             var push = Mathf.Lerp(1.1f, 1f, Mathf.SmoothStep(0, 1, t / 8f));   // a slow push-in as it opens
-            var position = _centre + dir * Distance * push + Vector3.up * (Height + Mathf.Sin(t * 0.23f) * 0.4f);
+            var position = centre + dir * Distance * push + Vector3.up * (Height + Mathf.Sin(t * 0.23f) * 0.4f);
             // Turned a little to the left, so the tower stands right of centre, clear of the menu.
-            var look = Quaternion.LookRotation(_lookAt - position) * Quaternion.Euler(0, -15f, 0);
-            _camera.transform.SetPositionAndRotation(position, look);
+            var look = Quaternion.LookRotation(lookAt - position) * Quaternion.Euler(0, -15f, 0);
+            cam.transform.SetPositionAndRotation(position, look);
         }
 
         #region Helicopter
@@ -327,17 +327,17 @@ namespace Vantage
         {
             var extraction = FindAnyObjectByType<VantageExtraction>();
             if (extraction == null || extraction.HelicopterPrefab == null) return;
-            _helicopter = Instantiate(extraction.HelicopterPrefab);
-            _helicopter.name = "Menu Helicopter";
-            _rotor = VantageAudio.PlayLoop(VantageSounds.HeliRotor, _helicopter.transform);
-            foreach (var c in _helicopter.GetComponentsInChildren<Collider>()) c.enabled = false;
-            foreach (var t in _helicopter.GetComponentsInChildren<Transform>())
+            helicopter = Instantiate(extraction.HelicopterPrefab);
+            helicopter.name = "Menu Helicopter";
+            rotor = VantageAudio.PlayLoop(VantageSounds.HeliRotor, helicopter.transform);
+            foreach (var c in helicopter.GetComponentsInChildren<Collider>()) c.enabled = false;
+            foreach (var t in helicopter.GetComponentsInChildren<Transform>())
             {
-                if (t.name == "Main Rotor") _mainRotor = t;
-                if (t.name == "Tail Rotor") _tailRotor = t;
+                if (t.name == "Main Rotor") mainRotor = t;
+                if (t.name == "Tail Rotor") tailRotor = t;
             }
             var spot = new GameObject("Searchlight").AddComponent<Light>();
-            spot.transform.SetParent(_helicopter.transform, false);
+            spot.transform.SetParent(helicopter.transform, false);
             spot.transform.localPosition = new Vector3(0, -0.6f, 2f);
             spot.transform.localRotation = Quaternion.Euler(62f, 0, 0);
             spot.type = LightType.Spot;
@@ -347,20 +347,20 @@ namespace Vantage
             spot.innerSpotAngle = 8f;
             spot.intensity = 1800f;
             spot.shadows = LightShadows.None;
-            _heliAngle = Mathf.Atan2(_toCamera.x, _toCamera.z) + Mathf.PI - 0.7f;   // starts beyond the tower, crossing the view
+            heliAngle = Mathf.Atan2(toCamera.x, toCamera.z) + Mathf.PI - 0.7f;   // starts beyond the tower, crossing the view
         }
 
         private void flyHelicopter()
         {
-            if (_helicopter == null) return;
+            if (helicopter == null) return;
             const float radius = 80f, speed = 0.09f;
-            _heliAngle += speed * Time.deltaTime;
-            var offset = new Vector3(Mathf.Sin(_heliAngle), 0, Mathf.Cos(_heliAngle)) * radius;
-            var tangent = new Vector3(Mathf.Cos(_heliAngle), 0, -Mathf.Sin(_heliAngle));
-            _helicopter.transform.position = _centre + offset + Vector3.up * (34f + Mathf.Sin(Time.time * 0.4f) * 1.5f);
-            _helicopter.transform.rotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(4f, 0, -9f);
-            if (_mainRotor != null) _mainRotor.Rotate(0, 900f * Time.deltaTime, 0, Space.Self);
-            if (_tailRotor != null) _tailRotor.Rotate(1400f * Time.deltaTime, 0, 0, Space.Self);
+            heliAngle += speed * Time.deltaTime;
+            var offset = new Vector3(Mathf.Sin(heliAngle), 0, Mathf.Cos(heliAngle)) * radius;
+            var tangent = new Vector3(Mathf.Cos(heliAngle), 0, -Mathf.Sin(heliAngle));
+            helicopter.transform.position = centre + offset + Vector3.up * (34f + Mathf.Sin(Time.time * 0.4f) * 1.5f);
+            helicopter.transform.rotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(4f, 0, -9f);
+            if (mainRotor != null) mainRotor.Rotate(0, 900f * Time.deltaTime, 0, Space.Self);
+            if (tailRotor != null) tailRotor.Rotate(1400f * Time.deltaTime, 0, 0, Space.Self);
         }
 
         #endregion
@@ -369,75 +369,75 @@ namespace Vantage
 
         private void build(bool title)
         {
-            _title = title;
-            _main.Clear();
-            _pause.Clear();
-            _settings.Clear();
-            _confirm = -1;
-            _canvas = VantageUI.Canvas(title ? "VANTAGE Main Menu" : "VANTAGE Pause Menu", title ? 80 : 90);
-            if (!title) VantageUI.Image(VantageUI.Stretch("Dim", _canvas), new Color(0, 0, 0, 0.45f));
+            this.title = title;
+            main.Clear();
+            pause.Clear();
+            settings.Clear();
+            confirming = -1;
+            canvas = VantageUI.Canvas(title ? "VANTAGE Main Menu" : "VANTAGE Pause Menu", title ? 80 : 90);
+            if (!title) VantageUI.Image(VantageUI.Stretch("Dim", canvas), new Color(0, 0, 0, 0.45f));
             // A dark falloff behind the menu side, like a vignette from the left.
-            var shade = VantageUI.Rect("Shade", _canvas, new Vector2(0, 0.5f), Vector2.zero, new Vector2(1300, 1400));
+            var shade = VantageUI.Rect("Shade", canvas, new Vector2(0, 0.5f), Vector2.zero, new Vector2(1300, 1400));
             VantageUI.Image(shade, new Color(0, 0, 0, 0.72f), VantageUI.Shade).rectTransform.anchoredPosition = new Vector2(-520, 0);
-            VantageUI.Image(VantageUI.Stretch("Vignette", _canvas), new Color(0, 0, 0, 0.55f), VantageUI.Vignette);
+            VantageUI.Image(VantageUI.Stretch("Vignette", canvas), new Color(0, 0, 0, 0.55f), VantageUI.Vignette);
 
-            var heading = VantageUI.Text(_canvas, "Title", 168, TextAlignmentOptions.Left, new Vector2(0, 1), new Vector2(Left, -150), new Vector2(900, 170));
+            var heading = VantageUI.Text(canvas, "Title", 168, TextAlignmentOptions.Left, new Vector2(0, 1), new Vector2(Left, -150), new Vector2(900, 170));
             heading.text = title ? "VANTAGE" : "PAUSED";
             heading.characterSpacing = 6;
             // The red rule spans the title's letters (measured: its spacing and the font decide the width).
             var ruleWidth = Mathf.Clamp(heading.GetPreferredValues(heading.text).x - 8f, 300f, 900f);
-            VantageUI.Image(VantageUI.Rect("Line", _canvas, new Vector2(0, 1), new Vector2(Left, -330), new Vector2(ruleWidth, 3)), VantageUI.Danger, VantageUI.Pixel);
-            var subtitle = VantageUI.Text(_canvas, "Subtitle", 34, TextAlignmentOptions.Left, new Vector2(0, 1), new Vector2(Left, -350), new Vector2(1200, 40));
+            VantageUI.Image(VantageUI.Rect("Line", canvas, new Vector2(0, 1), new Vector2(Left, -330), new Vector2(ruleWidth, 3)), VantageUI.Danger, VantageUI.Pixel);
+            var subtitle = VantageUI.Text(canvas, "Subtitle", 34, TextAlignmentOptions.Left, new Vector2(0, 1), new Vector2(Left, -350), new Vector2(1200, 40));
             subtitle.text = title ? "THE TOWER IS SILENT" : runSummary();
             subtitle.characterSpacing = 18;
             subtitle.color = new Color(0.85f, 0.85f, 0.85f);
-            var tag = VantageUI.Text(_canvas, "Tagline", 24, TextAlignmentOptions.Left, new Vector2(0, 0), new Vector2(Left, 60), new Vector2(1400, 30));
+            var tag = VantageUI.Text(canvas, "Tagline", 24, TextAlignmentOptions.Left, new Vector2(0, 0), new Vector2(Left, 60), new Vector2(1400, 30));
             tag.text = title ? VantageUI.Caps(Tagline) : "ESC RESUME   W S CHOOSE   ENTER SELECT";
             tag.characterSpacing = 14;
             tag.color = VantageUI.Muted;
 
-            _mainPanel = listPanel("Main", 5);
-            _pausePanel = listPanel("Pause", 6);
+            mainPanel = listPanel("Main", 5);
+            pausePanel = listPanel("Pause", 6);
             if (title)
             {
-                _main.Add(row(_mainPanel, _main.Count, "Play game", null, _ => Play()));
-                _main.Add(row(_mainPanel, _main.Count, "Settings", null, _ => OpenSettings()));
-                _main.Add(row(_mainPanel, _main.Count, "Controls", null, _ => OpenControls()));
-                _main.Add(row(_mainPanel, _main.Count, "Credits", null, _ => OpenCredits()));
-                _main.Add(row(_mainPanel, _main.Count, "Quit", null, _ => quit()));
+                main.Add(row(mainPanel, main.Count, "Play game", null, _ => Play()));
+                main.Add(row(mainPanel, main.Count, "Settings", null, _ => OpenSettings()));
+                main.Add(row(mainPanel, main.Count, "Controls", null, _ => OpenControls()));
+                main.Add(row(mainPanel, main.Count, "Credits", null, _ => OpenCredits()));
+                main.Add(row(mainPanel, main.Count, "Quit", null, _ => quit()));
             }
             else
             {
-                _pause.Add(row(_pausePanel, _pause.Count, "Resume", null, _ => Resume()));
-                _pause.Add(row(_pausePanel, _pause.Count, "Restart from checkpoint", null, _ => RestartLevel()));
-                _pause.Add(row(_pausePanel, _pause.Count, "Settings", null, _ => OpenSettings()));
-                _pause.Add(row(_pausePanel, _pause.Count, "Controls", null, _ => OpenControls()));
-                _pause.Add(row(_pausePanel, _pause.Count, "Main menu", null, _ => confirm(4, ToMainMenu)));
-                _pause.Add(row(_pausePanel, _pause.Count, "Quit game", null, _ => confirm(5, quit)));
+                pause.Add(row(pausePanel, pause.Count, "Resume", null, _ => Resume()));
+                pause.Add(row(pausePanel, pause.Count, "Restart from checkpoint", null, _ => RestartLevel()));
+                pause.Add(row(pausePanel, pause.Count, "Settings", null, _ => OpenSettings()));
+                pause.Add(row(pausePanel, pause.Count, "Controls", null, _ => OpenControls()));
+                pause.Add(row(pausePanel, pause.Count, "Main menu", null, _ => confirm(4, ToMainMenu)));
+                pause.Add(row(pausePanel, pause.Count, "Quit game", null, _ => confirm(5, quit)));
             }
 
-            _settingsPanel = listPanel("Settings", 7);
-            _settings.Add(row(_settingsPanel, 0, "Master", "", d => volume(VantageAudio.MasterKey, d)));
-            _settings.Add(row(_settingsPanel, 1, "Music", "", d => volume(VantageAudio.MusicKey, d)));
-            _settings.Add(row(_settingsPanel, 2, "Effects", "", d => volume(VantageAudio.EffectsKey, d)));
-            _settings.Add(row(_settingsPanel, 3, "Mouse sensitivity", "", d => change(SensitivityKey, d, 0.4f, 2f, 0.1f, 1f)));
-            _settings.Add(row(_settingsPanel, 4, "Graphics", "", d => quality(d)));
-            _settings.Add(row(_settingsPanel, 5, "Fullscreen", "", _ => { Screen.fullScreen = !Screen.fullScreen; refresh(); }));
-            _settings.Add(row(_settingsPanel, 6, "Back", null, _ => Back()));
+            settingsPanel = listPanel("Settings", 7);
+            settings.Add(row(settingsPanel, 0, "Master", "", d => volume(VantageAudio.MasterKey, d)));
+            settings.Add(row(settingsPanel, 1, "Music", "", d => volume(VantageAudio.MusicKey, d)));
+            settings.Add(row(settingsPanel, 2, "Effects", "", d => volume(VantageAudio.EffectsKey, d)));
+            settings.Add(row(settingsPanel, 3, "Mouse sensitivity", "", d => change(SensitivityKey, d, 0.4f, 2f, 0.1f, 1f)));
+            settings.Add(row(settingsPanel, 4, "Graphics", "", d => quality(d)));
+            settings.Add(row(settingsPanel, 5, "Fullscreen", "", _ => { Screen.fullScreen = !Screen.fullScreen; refresh(); }));
+            settings.Add(row(settingsPanel, 6, "Back", null, _ => Back()));
 
             // Text pages start where the lists do, on the text edge, and end above the tagline.
             var textHeight = 1080f - ListTop - 120f;
-            _controlsPanel = VantageUI.Rect("Controls", _canvas, new Vector2(0, 1), new Vector2(Left, -ListTop), new Vector2(760, textHeight));
-            var controls = VantageUI.Text(_controlsPanel, "Text", 24, TextAlignmentOptions.TopLeft, new Vector2(0, 1), Vector2.zero, new Vector2(760, textHeight));
+            controlsPanel = VantageUI.Rect("Controls", canvas, new Vector2(0, 1), new Vector2(Left, -ListTop), new Vector2(760, textHeight));
+            var controls = VantageUI.Text(controlsPanel, "Text", 24, TextAlignmentOptions.TopLeft, new Vector2(0, 1), Vector2.zero, new Vector2(760, textHeight));
             controls.lineSpacing = -8f;
             controls.text = ControlsText + "\n<color=#ffffff88>ANY KEY: BACK</color>";
 
-            _creditsPanel = VantageUI.Rect("Credits", _canvas, new Vector2(0, 1), new Vector2(Left, -ListTop), new Vector2(760, textHeight));
-            var credits = VantageUI.Text(_creditsPanel, "Text", 24, TextAlignmentOptions.TopLeft, new Vector2(0, 1), Vector2.zero, new Vector2(760, textHeight));
+            creditsPanel = VantageUI.Rect("Credits", canvas, new Vector2(0, 1), new Vector2(Left, -ListTop), new Vector2(760, textHeight));
+            var credits = VantageUI.Text(creditsPanel, "Text", 24, TextAlignmentOptions.TopLeft, new Vector2(0, 1), Vector2.zero, new Vector2(760, textHeight));
             credits.lineSpacing = -6f;
             credits.text = creditsMarkup(CreditsText) + "\n\n<color=#ffffff88>ANY KEY: BACK</color>";
 
-            if (title) _cover = VantageUI.Image(VantageUI.Stretch("Fade", _canvas), Color.black);
+            if (title) cover = VantageUI.Image(VantageUI.Stretch("Fade", canvas), Color.black);
             show(home);
         }
 
@@ -446,6 +446,7 @@ namespace Vantage
             "MOVE<pos=46%><color=#FFBD4D>W A S D</color>\n" +
             "LOOK<pos=46%><color=#FFBD4D>MOUSE</color>\n" +
             "RUN<pos=46%><color=#FFBD4D>LEFT SHIFT</color>\n" +
+            "JUMP<pos=46%><color=#FFBD4D>SPACE</color>\n" +
             "CROUCH<pos=46%><color=#FFBD4D>LEFT CTRL (HOLD)</color>\n" +
             "AIM / SHOOT<pos=46%><color=#FFBD4D>RIGHT / LEFT MOUSE</color>\n" +
             "RELOAD<pos=46%><color=#FFBD4D>R</color>\n" +
@@ -454,7 +455,9 @@ namespace Vantage
             "CLIMB / VAULT<pos=46%><color=#FFBD4D>SPACE (FACING IT)</color>\n" +
             "ROLL<pos=46%><color=#FFBD4D>DOUBLE TAP A DIRECTION</color>\n" +
             "USE<pos=46%><color=#FFBD4D>E</color>\n" +
-            "GRENADE<pos=46%><color=#FFBD4D>HOLD G, LEFT MOUSE</color>\n" +
+            "GRENADE<pos=46%><color=#FFBD4D>G, THEN LEFT MOUSE</color>\n" +
+            "PUT GRENADE AWAY<pos=46%><color=#FFBD4D>RIGHT MOUSE</color>\n" +
+            "SHOW CONTROLS IN PLAY<pos=46%><color=#FFBD4D>H (HOLD)</color>\n" +
             "MELEE<pos=46%><color=#FFBD4D>F</color>\n" +
             "PAUSE<pos=46%><color=#FFBD4D>ESC</color>\n";
 
@@ -471,15 +474,15 @@ namespace Vantage
         /// <summary>Main menu and Quit lose the run: the first press asks, the second does it.</summary>
         private void confirm(int index, System.Action act)
         {
-            if (_confirm == index) { act(); return; }
-            _confirm = index;
-            _pause[index].Label.text = VantageUI.Caps(_pause[index].Name + "? Press again");
-            _pause[index].Label.color = VantageUI.Accent;
+            if (confirming == index) { act(); return; }
+            confirming = index;
+            pause[index].Label.text = VantageUI.Caps(pause[index].Name + "? Press again");
+            pause[index].Label.color = VantageUI.Accent;
         }
 
         /// <summary>A page's list: top-left at ListTop, its rows' labels on the text edge (the highlight hangs out left).</summary>
         private RectTransform listPanel(string name, int rows) =>
-            VantageUI.Rect(name, _canvas, new Vector2(0, 1), new Vector2(Left - LabelInset, -ListTop), new Vector2(PanelWidth, rows * RowPitch - (RowPitch - RowHeight)));
+            VantageUI.Rect(name, canvas, new Vector2(0, 1), new Vector2(Left - LabelInset, -ListTop), new Vector2(PanelWidth, rows * RowPitch - (RowPitch - RowHeight)));
 
         /// <summary>The credits text: lines starting with # become amber headings with letter spacing.</summary>
         private static string creditsMarkup(string text)
@@ -518,30 +521,30 @@ namespace Vantage
             return r;
         }
 
-        private static Sprite _frame;
+        private static Sprite frame;
 
         /// <summary>A 2-pixel outline, sliced so it stays thin at any size.</summary>
         private static Sprite frameSprite()
         {
-            if (_frame != null) return _frame;
+            if (frame != null) return frame;
             const int n = 16;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                     tex.SetPixel(x, y, x < 2 || y < 2 || x >= n - 2 || y >= n - 2 ? Color.white : Color.clear);
             tex.Apply();
-            return _frame = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(3, 3, 3, 3));
+            return frame = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(3, 3, 3, 3));
         }
 
         private void show(Page page)
         {
-            if (_mainPanel != null && page != _page) ui(VantageSounds.UiSelect);
-            _page = page;
-            _mainPanel.gameObject.SetActive(page == Page.Main);
-            _pausePanel.gameObject.SetActive(page == Page.Pause);
-            _settingsPanel.gameObject.SetActive(page == Page.Settings);
-            _controlsPanel.gameObject.SetActive(page == Page.Controls);
-            _creditsPanel.gameObject.SetActive(page == Page.Credits);
+            if (mainPanel != null && page != this.page) ui(VantageSounds.UiSelect);
+            this.page = page;
+            mainPanel.gameObject.SetActive(page == Page.Main);
+            pausePanel.gameObject.SetActive(page == Page.Pause);
+            settingsPanel.gameObject.SetActive(page == Page.Settings);
+            controlsPanel.gameObject.SetActive(page == Page.Controls);
+            creditsPanel.gameObject.SetActive(page == Page.Credits);
             select(0);
             refresh();
         }
@@ -549,13 +552,13 @@ namespace Vantage
         /// <summary>The settings page's row names, top to bottom.</summary>
         public IEnumerable<string> SettingNames
         {
-            get { foreach (var r in _settings) yield return r.Name; }
+            get { foreach (var r in settings) yield return r.Name; }
         }
 
         /// <summary>Acts on a settings row: -1 / +1 change it, 0 chooses it (A/D, Enter, the mouse; also the bot).</summary>
         public void ChangeSetting(int index, int step)
         {
-            if (index >= 0 && index < _settings.Count) _settings[index].Act(step);
+            if (index >= 0 && index < settings.Count) settings[index].Act(step);
         }
 
         /// <summary>A volume row: 0–1 in tenths, applied at once (the old single volume seeds Master).</summary>
@@ -569,18 +572,18 @@ namespace Vantage
         /// <summary>Moves the highlight up (-1) or down (+1) the current page, wrapping (W/S; also the bot).</summary>
         public void MoveSelection(int step)
         {
-            var rows = rowsOf(_page);
+            var rows = rowsOf(page);
             var count = rows != null ? rows.Count : 0;
-            if (count > 0) select(((_selected + step) % count + count) % count);
+            if (count > 0) select(((selected + step) % count + count) % count);
         }
 
         private void select(int index)
         {
-            if (index != _selected && (Showing || Paused)) ui(VantageSounds.UiMove);
-            _selected = index;
-            if (_confirm >= 0 && _confirm < _pause.Count) _pause[_confirm].Label.text = VantageUI.Caps(_pause[_confirm].Name);
-            _confirm = -1;
-            var rows = rowsOf(_page);
+            if (index != selected && (Showing || Paused)) ui(VantageSounds.UiMove);
+            selected = index;
+            if (confirming >= 0 && confirming < pause.Count) pause[confirming].Label.text = VantageUI.Caps(pause[confirming].Name);
+            confirming = -1;
+            var rows = rowsOf(page);
             if (rows == null) return;
             for (int i = 0; i < rows.Count; i++)
             {
@@ -592,13 +595,13 @@ namespace Vantage
 
         private void refresh()
         {
-            if (_settings.Count < 6) return;
-            _settings[0].Value.text = $"{Mathf.RoundToInt(VantageAudio.Setting(VantageAudio.MasterKey) * 100)} %";
-            _settings[1].Value.text = $"{Mathf.RoundToInt(VantageAudio.Setting(VantageAudio.MusicKey) * 100)} %";
-            _settings[2].Value.text = $"{Mathf.RoundToInt(VantageAudio.Setting(VantageAudio.EffectsKey) * 100)} %";
-            _settings[3].Value.text = $"{PlayerPrefs.GetFloat(SensitivityKey, 1f):0.0} X";
-            _settings[4].Value.text = VantageUI.Caps(QualitySettings.names[QualitySettings.GetQualityLevel()]);
-            _settings[5].Value.text = Screen.fullScreen ? "ON" : "OFF";
+            if (settings.Count < 6) return;
+            settings[0].Value.text = $"{Mathf.RoundToInt(VantageAudio.Setting(VantageAudio.MasterKey) * 100)} %";
+            settings[1].Value.text = $"{Mathf.RoundToInt(VantageAudio.Setting(VantageAudio.MusicKey) * 100)} %";
+            settings[2].Value.text = $"{Mathf.RoundToInt(VantageAudio.Setting(VantageAudio.EffectsKey) * 100)} %";
+            settings[3].Value.text = $"{PlayerPrefs.GetFloat(SensitivityKey, 1f):0.0} X";
+            settings[4].Value.text = VantageUI.Caps(QualitySettings.names[QualitySettings.GetQualityLevel()]);
+            settings[5].Value.text = Screen.fullScreen ? "ON" : "OFF";
         }
 
         private void change(string key, int step, float min, float max, float by, float fallback)

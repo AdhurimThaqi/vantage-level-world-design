@@ -77,6 +77,17 @@ namespace Vantage
         public const string GuideWind = "GUIDE_Wind";
         public const string GuideHeliRadio = "GUIDE_HeliRadio";
 
+        // The player character's voice (2026-11-30, the user's ElevenLabs recordings, mp3): which part plays when is in VantageVoice.
+        public const string VoStart = "VO_Guide_Start";
+        public const string VoLevel2 = "VO_Guide_Level2";
+        public const string VoRifle = "VO_Guide_Rifle";
+        public const string VoKey = "VO_Guide_Key";
+        public const string VoLevel3 = "VO_Guide_Level3";
+        public const string VoGrenades = "VO_Guide_Grenades";
+        public const string VoHelipad = "VO_Guide_Helipad";
+        public const string VoMech = "VO_Guide_Mech";
+        public const string VoEnd = "VO_Guide_End";
+
         public static readonly string[] All =
         {
             AmbExterior, AmbL1, AmbL2, AmbL3, AmbHelipad, AmbDebris, FsConcrete, FsMetal, FsDirt, AlarmSiren, ShutterSlam,
@@ -84,6 +95,7 @@ namespace Vantage
             RobotServo, RobotTelegraph, DroneHum, HeliRotor, UiMove, UiSelect, CoinCollect, PickupWeapon, MusExplore,
             MusCombat, StgLockdown, StgCleared, StgExtraction, MusMenu, MusIntro, BossReveal, BossRoar, StgBossFight, MusBossFight, MusEnd, BodyFall, GunPistol, GunRifle, GunEmpty, PlayerJump, RobotFire, RobotHit, GuidePa, GuideStairs, GuideRadio, GuidePhone,
             KeySlotBeep, GuideWind, GuideHeliRadio, DroneFire, TurretFire, HeliGun, CamSwoosh,
+            VoStart, VoLevel2, VoRifle, VoKey, VoLevel3, VoGrenades, VoHelipad, VoMech, VoEnd,
         };
     }
 }

@@ -131,7 +131,7 @@ namespace Vantage
         /// Only while the player is on that level: hunters must not leave it (they would be sent back).
         /// </summary>
         public bool Hunting => PlayerOnCurrentLevel
-                               && (_huntAll || Remaining <= HuntWhenRemaining || Time.time - _lastKillTime > HuntAfterQuietSeconds);
+                               && (huntAll || Remaining <= HuntWhenRemaining || Time.time - lastKillTime > HuntAfterQuietSeconds);
 
         /// <summary>Index of the level being fought (Levels.Count once the boss is dead).</summary>
         public int Current { get; private set; } = -1;
@@ -139,6 +139,8 @@ namespace Vantage
         public string CurrentName => Completed ? "Tower clear" : Current >= 0 ? Levels[Current].Name : "";
         /// <summary>The finale's soldiers are dead; the helipad waits for the player.</summary>
         public bool AwaitingHelipad { get; private set; }
+        /// <summary>The level's second wave (L2) hasn't come yet: its door is still locked.</summary>
+        public bool SecondWavePending => secondWavePending;
         public bool BossSpawned { get; private set; }
         /// <summary>The finale's boss once spawned (the helicopter's target).</summary>
         public VantageHeavyRobot Boss { get; private set; }
@@ -151,39 +153,39 @@ namespace Vantage
         {
             get
             {
-                if (_countedFrame != Time.frameCount)
+                if (countedFrame != Time.frameCount)
                 {
-                    _countedFrame = Time.frameCount;
-                    _remaining = 0;
-                    for (int i = 0; i < _alive.Count; i++)
-                        if (_level[i] == Current && isAlive(i)) _remaining++;
+                    countedFrame = Time.frameCount;
+                    remaining = 0;
+                    for (int i = 0; i < alive.Count; i++)
+                        if (level[i] == Current && isAlive(i)) remaining++;
                 }
-                return _remaining;
+                return remaining;
             }
         }
         /// <summary>Every enemy spawned so far (dead ones included).</summary>
-        public IReadOnlyList<GameObject> Enemies => _alive;
+        public IReadOnlyList<GameObject> Enemies => alive;
 
         // Parallel lists, one entry per spawned enemy; components cached at spawn.
-        private readonly List<GameObject> _alive = new List<GameObject>();
-        private readonly List<int> _level = new List<int>();
-        private readonly List<IVantageEnemy> _special = new List<IVantageEnemy>();
-        private readonly List<CharacterMotor> _motors = new List<CharacterMotor>();
-        private readonly List<VantageEnemyAggression> _aggression = new List<VantageEnemyAggression>();
-        private readonly Dictionary<string, int> _byName = new Dictionary<string, int>();
+        private readonly List<GameObject> alive = new List<GameObject>();
+        private readonly List<int> level = new List<int>();
+        private readonly List<IVantageEnemy> special = new List<IVantageEnemy>();
+        private readonly List<CharacterMotor> motors = new List<CharacterMotor>();
+        private readonly List<VantageEnemyAggression> aggression = new List<VantageEnemyAggression>();
+        private readonly Dictionary<string, int> byName = new Dictionary<string, int>();
 
-        private int _countedFrame = -1, _remaining, _lastRemaining;
-        private bool _secondWavePending, _secondWaveHinted;
-        private VantageArsenal _arsenal;
-        private GameObject _kit, _grenadeCrate;
-        private float _lastKillTime, _nextLostCheck, _nextHelipadMessage;
-        private bool _huntAll;
-        private int _highestCleared = -1;
-        private int _playerLevel = -2;
-        private VantageFloorGate[] _gates;
-        private VantageTag[] _markers;
-        private System.Random _random;
-        private readonly Dictionary<VantageTag, Vector3> _ground = new Dictionary<VantageTag, Vector3>();
+        private int countedFrame = -1, remaining, lastRemaining;
+        private bool secondWavePending, secondWaveHinted;
+        private VantageArsenal arsenal;
+        private GameObject kit, grenadeCrate;
+        private float lastKillTime, nextLostCheck, nextHelipadMessage;
+        private bool huntAll;
+        private int highestCleared = -1;
+        private int playerLevel = -2;
+        private VantageFloorGate[] gates;
+        private VantageTag[] markers;
+        private System.Random random;
+        private readonly Dictionary<VantageTag, Vector3> ground = new Dictionary<VantageTag, Vector3>();
         private const float GroundSearch = 1f, GroundMaxDrop = 0.5f;
 
         private void Awake() => Instance = this;
@@ -216,12 +218,12 @@ namespace Vantage
                 Seed = forced;
             else if (RandomSeedEachPlay)
                 Seed = (Environment.TickCount & 0x7fffffff) % 100000;
-            _random = new System.Random(Seed);
+            random = new System.Random(Seed);
             VantageEvents.RaiseLayoutGenerated(Seed);
 
-            _gates = FindObjectsByType<VantageFloorGate>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            _markers = Tower != null ? Tower.GetComponentsInChildren<VantageTag>(true) : new VantageTag[0];
-            _arsenal = FindFirstObjectByType<VantageArsenal>();
+            gates = FindObjectsByType<VantageFloorGate>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            markers = Tower != null ? Tower.GetComponentsInChildren<VantageTag>(true) : new VantageTag[0];
+            arsenal = FindFirstObjectByType<VantageArsenal>();
             findGround();
             var start = Mathf.Clamp(VantageRun.Checkpoint, 0, Levels.Count - 1);
             // A restart on a level whose second wave needs a gun found there (L2: the rifle) starts without it, so the
@@ -231,7 +233,7 @@ namespace Vantage
                 Debug.Log($"[Vantage] Restart on {Levels[start].Name}: the {levelGun} has to be taken again.");
             restoreWeapons();
 
-            _highestCleared = start - 1;
+            highestCleared = start - 1;
             if (start > 0)
                 restoreCheckpoint(start);
             begin(start);
@@ -243,30 +245,30 @@ namespace Vantage
                 return;
 
             var remaining = Remaining;
-            if (remaining < _lastRemaining)
-                _lastKillTime = Time.time;
-            _lastRemaining = remaining;
+            if (remaining < lastRemaining)
+                lastKillTime = Time.time;
+            lastRemaining = remaining;
 
-            if (Time.time >= _nextLostCheck)
+            if (Time.time >= nextLostCheck)
             {
-                _nextLostCheck = Time.time + LostCheckInterval;
+                nextLostCheck = Time.time + LostCheckInterval;
                 returnLostEnemies();
             }
 
             if (remaining == 0)
             {
-                if (_secondWavePending) trySecondWave();
+                if (secondWavePending) trySecondWave();
                 else levelDone();
             }
 
             var p = VantageEvents.ActivePlayer();
             var lv = p != null ? LevelAt(p.transform.position) : -1;
-            if (lv != _playerLevel)
+            if (lv != playerLevel)
             {
                 // Arriving on the level being fought starts its quiet timer, so time spent elsewhere doesn't count.
                 if (lv == Current)
-                    _lastKillTime = Time.time;
-                _playerLevel = lv;
+                    lastKillTime = Time.time;
+                playerLevel = lv;
                 updateDoors();
             }
         }
@@ -286,8 +288,8 @@ namespace Vantage
                 return;
             }
 
-            _highestCleared = cleared;
-            foreach (var gate in _gates)
+            highestCleared = cleared;
+            foreach (var gate in gates)
                 if (gate.Level == cleared)
                     gate.Open();
             if (cleared == 0)
@@ -300,7 +302,7 @@ namespace Vantage
         }
 
         /// <summary>True once this level's enemies are dead (later levels: false).</summary>
-        public bool IsCleared(int level) => level <= _highestCleared || (level == Current && AwaitingHelipad) || Completed;
+        public bool IsCleared(int level) => level <= highestCleared || (level == Current && AwaitingHelipad) || Completed;
 
         #region Where things are
 
@@ -337,14 +339,14 @@ namespace Vantage
         /// </summary>
         private void findGround()
         {
-            _ground.Clear();
+            ground.Clear();
             var skipped = new List<string>();
-            foreach (var m in _markers)
+            foreach (var m in markers)
             {
                 if (m.MarkerType != EnemySpawnMarker && m.MarkerType != HeavyMarker) continue;
                 var p = m.transform.position;
                 if (NavMesh.SamplePosition(p, out var hit, GroundSearch, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - p.y) <= GroundMaxDrop)
-                    _ground[m] = hit.position;
+                    ground[m] = hit.position;
                 else
                     skipped.Add(m.name);
             }
@@ -352,7 +354,7 @@ namespace Vantage
                 Debug.Log($"[Vantage] {skipped.Count} enemy spawn markers have no NavMesh on their floor and are not used: {string.Join(", ", skipped)}.");
         }
 
-        private Vector3 standAt(VantageTag m) => _ground.TryGetValue(m, out var p) ? p : m.transform.position;
+        private Vector3 standAt(VantageTag m) => ground.TryGetValue(m, out var p) ? p : m.transform.position;
 
         #endregion
 
@@ -361,18 +363,18 @@ namespace Vantage
         private void begin(int index)
         {
             Current = index;
-            _countedFrame = -1;
-            _lastRemaining = int.MaxValue;
-            _lastKillTime = Time.time;
-            _huntAll = false;
+            countedFrame = -1;
+            lastRemaining = int.MaxValue;
+            lastKillTime = Time.time;
+            huntAll = false;
             AwaitingHelipad = false;
             VantageRun.Checkpoint = index;
             if (Completed) return;
 
             var level = Levels[index];
-            _secondWavePending = !string.IsNullOrEmpty(level.SecondWave);
-            _secondWaveHinted = false;
-            if (_secondWavePending && !string.IsNullOrEmpty(level.SecondWaveDoor))
+            secondWavePending = !string.IsNullOrEmpty(level.SecondWave);
+            secondWaveHinted = false;
+            if (secondWavePending && !string.IsNullOrEmpty(level.SecondWaveDoor))
             {
                 var door = VantageDoor.Find(level.SecondWaveDoor);
                 if (door != null) door.Lock();
@@ -384,7 +386,7 @@ namespace Vantage
 
             updateDoors();
             VantageDoor.RecheckKills();
-            Debug.Log($"[Vantage] {level.Name}: {Remaining} enemies{(_secondWavePending ? $", {level.SecondWaveSoldiers} soldiers and {level.SecondWaveDrones} drones held for the second wave" : "")} (seed {Seed}).");
+            Debug.Log($"[Vantage] {level.Name}: {Remaining} enemies{(secondWavePending ? $", {level.SecondWaveSoldiers} soldiers and {level.SecondWaveDrones} drones held for the second wave" : "")} (seed {Seed}).");
         }
 
         /// <summary>One wave of a level: soldiers on picked markers, the turrets and heavy robot whose markers belong to it, drones over free spawns.</summary>
@@ -396,9 +398,9 @@ namespace Vantage
             foreach (var m in spawns)
                 spawnSoldier(index, m);
 
-            foreach (var m in _markers.Where(m => m.MarkerType == TurretMarker && isMarkerOf(m, index) && inWave(m)))
+            foreach (var m in markers.Where(m => m.MarkerType == TurretMarker && isMarkerOf(m, index) && inWave(m)))
                 spawnSpecial(index, TurretPrefab, m.transform.position + Vector3.up * 0.2f, m.transform.rotation, m.name);
-            foreach (var m in _markers.Where(m => m.MarkerType == HeavyMarker && isMarkerOf(m, index) && inWave(m)))
+            foreach (var m in markers.Where(m => m.MarkerType == HeavyMarker && isMarkerOf(m, index) && inWave(m)))
             {
                 var at = heavyPoint(level, m, out var face);
                 spawnSpecial(index, HeavyRobotPrefab, at, face, m.name);
@@ -446,18 +448,18 @@ namespace Vantage
         private void trySecondWave()
         {
             var level = Levels[Current];
-            if (!string.IsNullOrEmpty(level.SecondWaveWeapon) && (_arsenal == null || !_arsenal.IsUnlocked(level.SecondWaveWeapon)))
+            if (!string.IsNullOrEmpty(level.SecondWaveWeapon) && (arsenal == null || !arsenal.IsUnlocked(level.SecondWaveWeapon)))
             {
-                if (!_secondWaveHinted)
+                if (!secondWaveHinted)
                 {
-                    _secondWaveHinted = true;
+                    secondWaveHinted = true;
                     VantageEvents.RaiseMessage(VantageUI.Caps($"Take the {level.SecondWaveWeapon.ToLowerInvariant()}"));
                 }
                 return;
             }
-            _secondWavePending = false;
-            _huntAll = false;
-            _lastKillTime = Time.time;
+            secondWavePending = false;
+            huntAll = false;
+            lastKillTime = Time.time;
             spawnWave(Current, true, level.SecondWaveSoldiers, level.SecondWaveDrones);
             var door = string.IsNullOrEmpty(level.SecondWaveDoor) ? null : VantageDoor.Find(level.SecondWaveDoor);
             if (door != null) door.OpenNow();
@@ -519,12 +521,12 @@ namespace Vantage
         /// </summary>
         private void spawnKit(int index)
         {
-            if (_kit != null) Destroy(_kit);
-            _kit = null;
+            if (kit != null) Destroy(kit);
+            kit = null;
             if (!kitPoint(index, out var at)) return;
-            _kit = new GameObject($"Health Kit - {Levels[index].Name}");
-            _kit.transform.position = at;
-            _kit.AddComponent<VantageHealthKit>();
+            kit = new GameObject($"Health Kit - {Levels[index].Name}");
+            kit.transform.position = at;
+            kit.AddComponent<VantageHealthKit>();
             Debug.Log($"[Vantage] {Levels[index].Name}: health kit at {at:F1}.");
         }
 
@@ -534,8 +536,8 @@ namespace Vantage
         /// </summary>
         private void spawnGrenadeCrate(int index)
         {
-            if (_grenadeCrate != null) Destroy(_grenadeCrate);
-            _grenadeCrate = null;
+            if (grenadeCrate != null) Destroy(grenadeCrate);
+            grenadeCrate = null;
             var level = Levels[index];
             if (string.IsNullOrEmpty(level.GrenadeCrateAt) || Tower == null) return;
             var anchor = Tower.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == level.GrenadeCrateAt);
@@ -544,9 +546,9 @@ namespace Vantage
                 Debug.LogWarning($"[Vantage] {level.Name}: no place for the grenade bucket at {level.GrenadeCrateAt}.");
                 return;
             }
-            _grenadeCrate = new GameObject($"Grenade Bucket - {level.Name}");
-            _grenadeCrate.transform.position = hit.position;
-            _grenadeCrate.AddComponent<VantageGrenadeCrate>().Count = level.GrenadeCount;
+            grenadeCrate = new GameObject($"Grenade Bucket - {level.Name}");
+            grenadeCrate.transform.position = hit.position;
+            grenadeCrate.AddComponent<VantageGrenadeCrate>().Count = level.GrenadeCount;
             Debug.Log($"[Vantage] {level.Name}: grenade bucket ({level.GrenadeCount}) at {hit.position:F1}.");
         }
 
@@ -586,10 +588,10 @@ namespace Vantage
         private List<VantageTag> pick(Level level, string type, int count, ICollection<VantageTag> exclude = null, Func<VantageTag, bool> allow = null)
         {
             var index = Levels.IndexOf(level);
-            var pool = _markers.Where(m => m.MarkerType == type && isMarkerOf(m, index) && _ground.ContainsKey(m)
+            var pool = markers.Where(m => m.MarkerType == type && isMarkerOf(m, index) && ground.ContainsKey(m)
                                            && !BehindExit.Contains(m.name) && (exclude == null || !exclude.Contains(m))
                                            && (allow == null || allow(m)))
-                               .OrderBy(_ => _random.Next()).ToList();
+                               .OrderBy(_ => random.Next()).ToList();
             // Markers that cover the arrival only fill up a level that would otherwise come up short.
             var covering = pool.Where(m => !m.Has("patrol") && coversArrival(level, m)).ToList();
             pool.RemoveAll(covering.Contains);
@@ -624,17 +626,17 @@ namespace Vantage
             if ((at - arrival).sqrMagnitude > SafeArrivalRadius * SafeArrivalRadius) return false;
             var eye = at + Vector3.up * eyeHeight();
             var view = arrival + Vector3.up * eyeHeight() - eye;
-            var count = Physics.RaycastNonAlloc(eye, view.normalized, _sightHits, view.magnitude, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
+            var count = Physics.RaycastNonAlloc(eye, view.normalized, sightHits, view.magnitude, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                var hit = _sightHits[i].collider;
+                var hit = sightHits[i].collider;
                 if (hit.name.Contains("Rail")) continue;
                 var door = hit.GetComponentInParent<VantageDoor>();
                 if (door == null || door.IsLocked) return false;
             }
             return true;
         }
-        private readonly RaycastHit[] _sightHits = new RaycastHit[16];
+        private readonly RaycastHit[] sightHits = new RaycastHit[16];
 
         /// <summary>Eye height above the feet of a soldier (0 without a soldier prefab).</summary>
         public float SoldierEyeHeight => SoldierPrefab != null ? eyeHeight() : 0f;
@@ -642,12 +644,12 @@ namespace Vantage
         /// <summary>Eye height of the soldier prefab, from the top of its capsule (see VantagePhysics.Eye).</summary>
         private float eyeHeight()
         {
-            if (_eyeHeight > 0f) return _eyeHeight;
+            if (measuredEyeHeight > 0f) return measuredEyeHeight;
             var capsule = SoldierPrefab.GetComponent<CapsuleCollider>();
-            _eyeHeight = capsule != null ? (capsule.center.y + capsule.height / 2f) * SoldierPrefab.transform.lossyScale.y - 0.15f : 1.6f;
-            return _eyeHeight;
+            measuredEyeHeight = capsule != null ? (capsule.center.y + capsule.height / 2f) * SoldierPrefab.transform.lossyScale.y - 0.15f : 1.6f;
+            return measuredEyeHeight;
         }
-        private float _eyeHeight;
+        private float measuredEyeHeight;
 
         private void spawnSoldier(int index, VantageTag at)
         {
@@ -735,22 +737,22 @@ namespace Vantage
 
         private void track(GameObject go, int index, VantageEnemyAggression aggression)
         {
-            _byName[go.name] = _alive.Count;
-            _alive.Add(go);
-            _level.Add(index);
-            _special.Add(go.GetComponent<IVantageEnemy>());
-            _motors.Add(go.GetComponent<CharacterMotor>());
-            _aggression.Add(aggression);
-            _countedFrame = -1;
+            byName[go.name] = alive.Count;
+            alive.Add(go);
+            level.Add(index);
+            special.Add(go.GetComponent<IVantageEnemy>());
+            motors.Add(go.GetComponent<CharacterMotor>());
+            this.aggression.Add(aggression);
+            countedFrame = -1;
         }
 
         private bool isAlive(int i)
         {
-            var go = _alive[i];
+            var go = alive[i];
             if (go == null || !go.activeInHierarchy) return false;
-            var special = _special[i];
+            var special = this.special[i];
             if (special != null) return !special.IsDead;
-            var motor = _motors[i];
+            var motor = motors[i];
             return motor == null || motor.IsAlive;
         }
 
@@ -760,14 +762,14 @@ namespace Vantage
         /// </summary>
         private void returnLostEnemies()
         {
-            for (int i = 0; i < _alive.Count; i++)
+            for (int i = 0; i < alive.Count; i++)
             {
-                if (_level[i] != Current || !isAlive(i) || _special[i] is VantageDrone) continue;
-                var enemy = _alive[i].transform;
+                if (level[i] != Current || !isAlive(i) || special[i] is VantageDrone) continue;
+                var enemy = alive[i].transform;
                 if (levelAt(enemy.position, 0.3f) == Current || LevelAt(enemy.position) == Current) continue;
                 // Only where the current wave lives (a second-wave marker sits behind its locked door).
                 var lv = Levels[Current];
-                var marker = pick(lv, EnemySpawnMarker, 1, null, m => inWaveOf(lv, m, false) || (!_secondWavePending && inWaveOf(lv, m, true))).FirstOrDefault();
+                var marker = pick(lv, EnemySpawnMarker, 1, null, m => inWaveOf(lv, m, false) || (!secondWavePending && inWaveOf(lv, m, true))).FirstOrDefault();
                 if (marker == null) continue;
                 var lostAt = enemy.position;
                 var position = standAt(marker) + Vector3.up * SoldierSpawnLift;
@@ -795,11 +797,11 @@ namespace Vantage
                 if (prefix) key = key.TrimEnd('*');
                 bool match(string n) => prefix ? n.StartsWith(key, StringComparison.Ordinal) : n == key;
 
-                for (int i = 0; i < _alive.Count; i++)
-                    if (_alive[i] != null && match(_alive[i].name) && isAlive(i))
+                for (int i = 0; i < alive.Count; i++)
+                    if (alive[i] != null && match(alive[i].name) && isAlive(i))
                         return false;
                 for (int level = Current + 1; level < Levels.Count; level++)
-                    foreach (var m in _markers)
+                    foreach (var m in markers)
                         if (isMarkerOf(m, level) && match(m.name) && (m.MarkerType == EnemySpawnMarker || m.MarkerType == TurretMarker || m.MarkerType == HeavyMarker))
                             return false;
             }
@@ -810,17 +812,17 @@ namespace Vantage
         public void Alert(IEnumerable<string> names)
         {
             foreach (var n in names)
-                if (_byName.TryGetValue(n.Trim(), out var i) && _aggression[i] != null)
-                    _aggression[i].Alerted = true;
+                if (byName.TryGetValue(n.Trim(), out var i) && aggression[i] != null)
+                    aggression[i].Alerted = true;
         }
 
         /// <summary>Alarm: every enemy of the current level comes for the player until the level is clear.</summary>
         public void StartHunt()
         {
-            _huntAll = true;
-            for (int i = 0; i < _alive.Count; i++)
-                if (_level[i] == Current && _aggression[i] != null)
-                    _aggression[i].Alerted = true;
+            huntAll = true;
+            for (int i = 0; i < alive.Count; i++)
+                if (level[i] == Current && aggression[i] != null)
+                    aggression[i].Alerted = true;
         }
 
         /// <summary>
@@ -832,16 +834,16 @@ namespace Vantage
             if (BossSpawned) return true;
             if (Current != Levels.Count - 1 || !AwaitingHelipad)
             {
-                if (Time.time >= _nextHelipadMessage)
+                if (Time.time >= nextHelipadMessage)
                 {
-                    _nextHelipadMessage = Time.time + 4f;
+                    nextHelipadMessage = Time.time + 4f;
                     VantageEvents.RaiseMessage("Clear the platform");
                 }
                 return false;
             }
             BossSpawned = true;
             AwaitingHelipad = false;
-            var marker = _markers.FirstOrDefault(m => m.name == BossMarker);
+            var marker = markers.FirstOrDefault(m => m.name == BossMarker);
             var at = marker != null ? marker.transform.position : transform.position;
             // The Blender marker floats beyond the platform's edge (it was for a gunship): the boss stands on the
             // platform's walking floor, as close to the marker as it gets (not on the railing tops).
@@ -860,7 +862,7 @@ namespace Vantage
             var pad = VantageEvents.ActivePlayer();
             var look = pad != null ? Quaternion.LookRotation(Vector3.ProjectOnPlane(pad.transform.position - at, Vector3.up)) : Quaternion.identity;
             var boss = spawnSpecial(Current, BossPrefab, at, look, "Boss");
-            _countedFrame = -1;
+            countedFrame = -1;
             Boss = boss != null ? boss.GetComponent<VantageHeavyRobot>() : null;
             VantageEvents.RaiseBossSpawned();
             if (Boss != null) VantageBossReveal.Play(Boss);
@@ -895,7 +897,7 @@ namespace Vantage
         /// </summary>
         private void restoreCheckpoint(int level)
         {
-            foreach (var gate in _gates)
+            foreach (var gate in gates)
                 if (gate.Level < level) gate.Open(instant: true);
             foreach (var door in VantageDoor.All)
                 if (levelAt(door.transform.position, 0.3f) < level || door.ClearLevel >= 0 && door.ClearLevel < level)
@@ -931,12 +933,12 @@ namespace Vantage
             foreach (var door in VantageDoor.All)
             {
                 var l = levelAt(door.transform.position, 0.3f);
-                door.enabled = Completed || l < 0 || Mathf.Abs(l - Current) <= 1 || (_playerLevel >= 0 && Mathf.Abs(l - _playerLevel) <= 1);
+                door.enabled = Completed || l < 0 || Mathf.Abs(l - Current) <= 1 || (playerLevel >= 0 && Mathf.Abs(l - playerLevel) <= 1);
             }
         }
 
         /// <summary>The player is on the level being fought (alerted soldiers only chase the player there).</summary>
-        public bool PlayerOnCurrentLevel => Current >= 0 && !Completed && _playerLevel == Current;
+        public bool PlayerOnCurrentLevel => Current >= 0 && !Completed && playerLevel == Current;
 
         #endregion
     }

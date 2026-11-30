@@ -17,26 +17,26 @@ namespace Vantage
         /// <summary>Full-screen black under the bars (the intro fades in from it); clear by default.</summary>
         public readonly Image Cover;
 
-        private readonly RectTransform _canvas, _top, _bottom;
-        private readonly TMP_Text _kicker, _caption;
-        private float _bars;
-        private int _shown = -1;
+        private readonly RectTransform canvas, top, bottom;
+        private readonly TMP_Text kicker, caption;
+        private float bars;
+        private int shown = -1;
 
         public VantageLetterbox(string name, int order)
         {
-            _canvas = VantageUI.Canvas(name, order);
-            Cover = VantageUI.Image(VantageUI.Stretch("Fade", _canvas), Color.clear);
-            _top = bar("Letterbox Top", 1f);
-            _bottom = bar("Letterbox Bottom", 0f);
-            _kicker = VantageUI.Text(_canvas, "Kicker", 20, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0, 84), new Vector2(1600, 24));
-            _caption = VantageUI.Text(_canvas, "Caption", 34, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0, 28), new Vector2(1600, 48));
-            _kicker.characterSpacing = 6f;
-            _kicker.color = _caption.color = Color.clear;
+            canvas = VantageUI.Canvas(name, order);
+            Cover = VantageUI.Image(VantageUI.Stretch("Fade", canvas), Color.clear);
+            top = bar("Letterbox Top", 1f);
+            bottom = bar("Letterbox Bottom", 0f);
+            kicker = VantageUI.Text(canvas, "Kicker", 20, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0, 84), new Vector2(1600, 24));
+            caption = VantageUI.Text(canvas, "Caption", 34, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0, 28), new Vector2(1600, 48));
+            kicker.characterSpacing = 6f;
+            kicker.color = caption.color = Color.clear;
         }
 
         private RectTransform bar(string name, float y)
         {
-            var r = VantageUI.Rect(name, _canvas, new Vector2(0.5f, y), Vector2.zero, new Vector2(4000, 0));
+            var r = VantageUI.Rect(name, canvas, new Vector2(0.5f, y), Vector2.zero, new Vector2(4000, 0));
             r.pivot = new Vector2(0.5f, y);
             VantageUI.Image(r, Color.black);
             return r;
@@ -45,13 +45,13 @@ namespace Vantage
         /// <summary>How far the bars are in, 0..1.</summary>
         public float Bars
         {
-            get => _bars;
+            get => bars;
             set
             {
-                _bars = Mathf.Clamp01(value);
-                var size = new Vector2(4000, BarHeight * _bars);
-                _top.sizeDelta = size;
-                _bottom.sizeDelta = size;
+                bars = Mathf.Clamp01(value);
+                var size = new Vector2(4000, BarHeight * bars);
+                top.sizeDelta = size;
+                bottom.sizeDelta = size;
             }
         }
 
@@ -61,16 +61,16 @@ namespace Vantage
         /// </summary>
         public void Subtitle(int id, string kicker, string caption, float alpha, bool title = false)
         {
-            if (id != _shown)
+            if (id != shown)
             {
-                _shown = id;
-                _kicker.text = id < 0 ? "" : VantageUI.Caps(kicker);
-                _caption.text = id < 0 ? "" : VantageUI.Caps(caption);
-                _caption.fontSize = title ? 56 : 34;
+                shown = id;
+                this.kicker.text = id < 0 ? "" : VantageUI.Caps(kicker);
+                this.caption.text = id < 0 ? "" : VantageUI.Caps(caption);
+                this.caption.fontSize = title ? 56 : 34;
             }
-            var a = id < 0 ? 0f : Mathf.Clamp01(alpha) * Mathf.Clamp01((_bars - 0.8f) / 0.2f);
-            _caption.color = new Color(1, 1, 1, a);
-            _kicker.color = new Color(VantageUI.Accent.r, VantageUI.Accent.g, VantageUI.Accent.b, a * 0.9f);
+            var a = id < 0 ? 0f : Mathf.Clamp01(alpha) * Mathf.Clamp01((bars - 0.8f) / 0.2f);
+            this.caption.color = new Color(1, 1, 1, a);
+            this.kicker.color = new Color(VantageUI.Accent.r, VantageUI.Accent.g, VantageUI.Accent.b, a * 0.9f);
         }
 
         /// <summary>Subtitle alpha for a line shown from 'start' to 'end' at time t: quick fades like film subtitles.</summary>
@@ -79,7 +79,7 @@ namespace Vantage
 
         public void Destroy()
         {
-            if (_canvas != null) Object.Destroy(_canvas.gameObject);
+            if (canvas != null) Object.Destroy(canvas.gameObject);
         }
     }
 }

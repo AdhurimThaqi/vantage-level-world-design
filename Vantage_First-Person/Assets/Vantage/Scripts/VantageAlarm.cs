@@ -28,8 +28,8 @@ namespace Vantage
         /// <summary>How many times an alarm was raised (the bot checks that the trap fires once).</summary>
         public int Raised { get; private set; }
 
-        private MaterialPropertyBlock _block;
-        private AudioSource _siren;
+        private MaterialPropertyBlock block;
+        private AudioSource siren;
 
         private void Awake()
         {
@@ -64,8 +64,8 @@ namespace Vantage
             var door = VantageDoor.Find(Shutter);
             if (door != null) { door.CloseShutter(); VantageAudio.Play(VantageSounds.ShutterSlam, door.transform.position); }
             var anchor = Siren != null ? Siren.transform : Beacons != null && Beacons.Length > 0 && Beacons[0] != null ? Beacons[0].transform : transform;
-            _siren = VantageAudio.PlayLoop(VantageSounds.AlarmSiren, anchor);
-            if (_siren == null && Siren != null) Siren.SetActive(true);
+            siren = VantageAudio.PlayLoop(VantageSounds.AlarmSiren, anchor);
+            if (siren == null && Siren != null) Siren.SetActive(true);
             if (levels != null) levels.StartHunt();
             VantageEvents.RaiseMessage(source == "camera" ? "Spotted! Lockdown" : "Lockdown");
             Debug.Log($"[Vantage] Alarm raised by the {source}.");
@@ -75,8 +75,8 @@ namespace Vantage
         {
             if (!Active) return;
             Active = false;
-            VantageAudio.Stop(_siren, VantageAudio.Tuning.SirenFade);
-            _siren = null;
+            VantageAudio.Stop(siren, VantageAudio.Tuning.SirenFade);
+            siren = null;
             if (Siren != null) Siren.SetActive(false);
             setLights(0f);
         }
@@ -99,13 +99,13 @@ namespace Vantage
                         l.intensity = LightIntensity * k;
                     }
             if (Beacons == null) return;
-            _block ??= new MaterialPropertyBlock();
+            block ??= new MaterialPropertyBlock();
             foreach (var r in Beacons)
             {
                 if (r == null) continue;
-                r.GetPropertyBlock(_block);
-                _block.SetColor("_EmissionColor", Colour * (0.2f + 3f * k));
-                r.SetPropertyBlock(_block);
+                r.GetPropertyBlock(block);
+                block.SetColor("_EmissionColor", Colour * (0.2f + 3f * k));
+                r.SetPropertyBlock(block);
             }
         }
     }

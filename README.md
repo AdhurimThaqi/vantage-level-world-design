@@ -29,7 +29,7 @@ Open `Vantage_First-Person` in Unity **6000.0.58f2**, open `Assets/Scenes/Sample
 | Shoot | Left mouse |
 | Reload | R |
 | Holster / pistol / rifle | 1 / 2 / 3 (once found) |
-| Grenade | Hold G, aim, left mouse to throw (once you have grenades: a bucket of 3 waits in the level 3 robot room) |
+| Grenade | G takes one out, left mouse throws, right mouse puts it away (once you have grenades: a bucket of 3 waits in the level 3 robot room) |
 | Melee | F |
 | Pause menu (resume, restart from checkpoint, settings, controls, main menu, quit) | Esc or P |
 | Play again / back to the title (end screen) | Enter / Esc |

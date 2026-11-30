@@ -22,21 +22,21 @@ namespace Vantage
         public static VantageBossReveal Instance { get; private set; }
         /// <summary>Reveals started since Play mode began (the bot).</summary>
         public static int Count { get; private set; }
-        public static bool Playing => Instance != null && Instance._playing;
-        public float Elapsed => Time.time - _startTime;
+        public static bool Playing => Instance != null && Instance.playing;
+        public float Elapsed => Time.time - startTime;
 
-        private VantageHeavyRobot _boss;
-        private Camera _camera;
-        private Vector3 _endPosition, _centre, _forward;
-        private Quaternion _endRotation;
-        private float _feet, _height, _radius, _startTime, _clear = -1f, _side = 1f;
-        private int _shot = -1;
-        private bool _playing, _roared;
-        private Vector3 _arcEndPosition;
-        private Quaternion _arcEndRotation;
-        private VantageLetterbox _overlay;
-        private AudioSource _sound;
-        private readonly RaycastHit[] _hits = new RaycastHit[16];
+        private VantageHeavyRobot boss;
+        private Camera cam;
+        private Vector3 endPosition, centre, forward;
+        private Quaternion endRotation;
+        private float feet, height, radius, startTime, clearance = -1f, side = 1f;
+        private int shot = -1;
+        private bool playing, roared;
+        private Vector3 arcEndPosition;
+        private Quaternion arcEndRotation;
+        private VantageLetterbox letterbox;
+        private AudioSource sound;
+        private readonly RaycastHit[] hits = new RaycastHit[16];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void resetCount() => Count = 0;
@@ -58,10 +58,10 @@ namespace Vantage
         {
             Instance = this;
             Count++;
-            _boss = boss;
-            _camera = Camera.main;
-            _endPosition = _camera.transform.position;
-            _endRotation = _camera.transform.rotation;
+            this.boss = boss;
+            cam = Camera.main;
+            endPosition = cam.transform.position;
+            endRotation = cam.transform.rotation;
 
             // The machine's size from its renderers (the model under it), its facing towards the player.
             var bounds = new Bounds(boss.transform.position, Vector3.one);
@@ -71,68 +71,68 @@ namespace Vantage
                 if (!r.enabled || r is ParticleSystemRenderer || r is LineRenderer) continue;
                 if (any) bounds.Encapsulate(r.bounds); else { bounds = r.bounds; any = true; }
             }
-            _centre = new Vector3(bounds.center.x, 0f, bounds.center.z);
-            _feet = boss.transform.position.y;
-            _height = Mathf.Max(2f, bounds.max.y - _feet);
-            _radius = Mathf.Max(1.5f, Mathf.Max(bounds.extents.x, bounds.extents.z));
-            _forward = boss.transform.forward; _forward.y = 0f;
-            _forward = _forward.sqrMagnitude > 0.01f ? _forward.normalized : Vector3.forward;
+            centre = new Vector3(bounds.center.x, 0f, bounds.center.z);
+            feet = boss.transform.position.y;
+            height = Mathf.Max(2f, bounds.max.y - feet);
+            radius = Mathf.Max(1.5f, Mathf.Max(bounds.extents.x, bounds.extents.z));
+            forward = boss.transform.forward; forward.y = 0f;
+            forward = forward.sqrMagnitude > 0.01f ? forward.normalized : Vector3.forward;
             // The machine faces the player, so straight in front the player stands in the shot: the low shot looks
             // from 60° to one side, the side with more room (railings, the platform's edge).
-            _side = room(Quaternion.AngleAxis(60f, Vector3.up) * _forward) >= room(Quaternion.AngleAxis(-60f, Vector3.up) * _forward) ? 1f : -1f;
+            side = room(Quaternion.AngleAxis(60f, Vector3.up) * forward) >= room(Quaternion.AngleAxis(-60f, Vector3.up) * forward) ? 1f : -1f;
 
             VantageCinematic.Begin();
-            _overlay = new VantageLetterbox("VANTAGE Boss Reveal", 60);
-            _sound = VantageAudio.PlayLoop(VantageSounds.BossReveal, null);
-            if (_sound != null) _sound.loop = false;
+            letterbox = new VantageLetterbox("VANTAGE Boss Reveal", 60);
+            sound = VantageAudio.PlayLoop(VantageSounds.BossReveal, null);
+            if (sound != null) sound.loop = false;
             VantageAudio.SwooshCut(0f);   // into the cutscene: the cut is now
-            _swooshArc = _swooshBack = false;
-            _startTime = Time.time;
-            _playing = true;
-            Debug.Log($"[Vantage] Boss reveal: {_height:0.0} m tall, {_radius:0.0} m wide.");
+            swooshArc = swooshBack = false;
+            startTime = Time.time;
+            playing = true;
+            Debug.Log($"[Vantage] Boss reveal: {height:0.0} m tall, {radius:0.0} m wide.");
         }
 
-        private bool _swooshArc, _swooshBack;
+        private bool swooshArc, swooshBack;
 
         private void Update()
         {
-            if (!_playing) return;
+            if (!playing) return;
             var t = Elapsed;
-            if (_boss == null || _boss.IsDead || VantageEvents.ActivePlayer() == null || t >= Length) { finish(); return; }
+            if (boss == null || boss.IsDead || VantageEvents.ActivePlayer() == null || t >= Length) { finish(); return; }
             if (t >= SkipAfter && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Escape))) { finish(); return; }
             // The cut to the arc (peak on the cut) and the move back to the player (peak SwooshMovePeakAt into it).
             var tuning = VantageAudio.Tuning;
             var arcPeak = ShotLow + tuning.SwooshCutOffset;
-            if (!_swooshArc && t >= arcPeak - tuning.SwooshPeak) { _swooshArc = true; VantageAudio.Swoosh(Mathf.Max(0f, arcPeak - t)); }
-            if (!_swooshBack && t >= ShotArc + tuning.SwooshMovePeakAt - tuning.SwooshPeak) { _swooshBack = true; VantageAudio.SwooshMove(ShotArc - t, tuning.SwooshSoftVolume); }
-            if (!_roared && t >= RoarAt)
+            if (!swooshArc && t >= arcPeak - tuning.SwooshPeak) { swooshArc = true; VantageAudio.Swoosh(Mathf.Max(0f, arcPeak - t)); }
+            if (!swooshBack && t >= ShotArc + tuning.SwooshMovePeakAt - tuning.SwooshPeak) { swooshBack = true; VantageAudio.SwooshMove(ShotArc - t, tuning.SwooshSoftVolume); }
+            if (!roared && t >= RoarAt)
             {
-                _roared = true;
-                VantageAudio.Play(VantageSounds.BossRoar, _boss.transform.position + Vector3.up * _height * 0.8f);
+                roared = true;
+                VantageAudio.Play(VantageSounds.BossRoar, boss.transform.position + Vector3.up * height * 0.8f);
             }
             // The eye flares with the roar and dies down over two seconds.
-            _boss.Glow(t < RoarAt ? 0.15f : Mathf.Clamp01(1f - (t - RoarAt - 0.6f) / 2f));
+            boss.Glow(t < RoarAt ? 0.15f : Mathf.Clamp01(1f - (t - RoarAt - 0.6f) / 2f));
         }
 
         private void LateUpdate()
         {
-            if (!_playing || _camera == null) return;
+            if (!playing || cam == null) return;
             var t = Elapsed;
             pose(t, out var position, out var rotation);
-            _camera.transform.SetPositionAndRotation(position, rotation);
+            cam.transform.SetPositionAndRotation(position, rotation);
             overlay(t);
         }
 
         private void pose(float t, out Vector3 position, out Quaternion rotation)
         {
-            var feet = _centre + Vector3.up * _feet;
+            var feet = centre + Vector3.up * this.feet;
             if (t < ShotLow)
             {
                 // 1. Low at its front corner (off the player's line), pushing in and tilting up from its chest to its head.
                 var u = Mathf.SmoothStep(0f, 1f, t / ShotLow);
-                var at = feet + Vector3.up * Mathf.Lerp(_height * 0.55f, _height * 0.85f, u);
-                var dirLow = Quaternion.AngleAxis(_side * Mathf.Lerp(65f, 50f, u), Vector3.up) * _forward;
-                var want = feet + dirLow * Mathf.Lerp(_radius + 9f, _radius + 5f, u) + Vector3.up * Mathf.Lerp(0.6f, 1.4f, u);
+                var at = feet + Vector3.up * Mathf.Lerp(height * 0.55f, height * 0.85f, u);
+                var dirLow = Quaternion.AngleAxis(side * Mathf.Lerp(65f, 50f, u), Vector3.up) * forward;
+                var want = feet + dirLow * Mathf.Lerp(radius + 9f, radius + 5f, u) + Vector3.up * Mathf.Lerp(0.6f, 1.4f, u);
                 position = clear(at, want, 0, t);
                 rotation = Quaternion.LookRotation(at - position);
                 return;
@@ -141,19 +141,19 @@ namespace Vantage
             {
                 // 2. A slow arc around it at head height (it roars half way).
                 var u = Mathf.SmoothStep(0f, 1f, (t - ShotLow) / (ShotArc - ShotLow));
-                var at = feet + Vector3.up * _height * 0.6f;
-                var dir = Quaternion.AngleAxis(_side * Mathf.Lerp(45f, -45f, u), Vector3.up) * _forward;
-                var want = feet + dir * (_radius + 8f) + Vector3.up * (_height * 0.9f + 1.5f);
+                var at = feet + Vector3.up * height * 0.6f;
+                var dir = Quaternion.AngleAxis(side * Mathf.Lerp(45f, -45f, u), Vector3.up) * forward;
+                var want = feet + dir * (radius + 8f) + Vector3.up * (height * 0.9f + 1.5f);
                 position = clear(at, want, 1, t);
                 rotation = Quaternion.LookRotation(at - position);
-                _arcEndPosition = position;
-                _arcEndRotation = rotation;
+                arcEndPosition = position;
+                arcEndRotation = rotation;
                 return;
             }
             // 3. Back to the player's own camera.
             var k = Mathf.SmoothStep(0f, 1f, (t - ShotArc) / (Length - ShotArc));
-            position = Vector3.Lerp(_arcEndPosition, _endPosition, k);
-            rotation = Quaternion.Slerp(_arcEndRotation, _endRotation, k);
+            position = Vector3.Lerp(arcEndPosition, endPosition, k);
+            rotation = Quaternion.Slerp(arcEndRotation, endRotation, k);
         }
 
         /// <summary>
@@ -167,55 +167,55 @@ namespace Vantage
             dir /= Mathf.Max(0.001f, distance);
             var free = distance;
             var player = VantageEvents.ActivePlayer();
-            var n = Physics.SphereCastNonAlloc(from, CameraRadius, dir, _hits, distance, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
+            var n = Physics.SphereCastNonAlloc(from, CameraRadius, dir, hits, distance, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
-                var c = _hits[i].collider.transform;
-                if (_hits[i].distance <= 0f || c.IsChildOf(_boss.transform) || (player != null && c.IsChildOf(player.transform))) continue;
-                free = Mathf.Min(free, _hits[i].distance - 0.1f);
+                var c = hits[i].collider.transform;
+                if (hits[i].distance <= 0f || c.IsChildOf(boss.transform) || (player != null && c.IsChildOf(player.transform))) continue;
+                free = Mathf.Min(free, hits[i].distance - 0.1f);
             }
-            free = Mathf.Max(free, _radius + 1f);
-            if (shot != _shot || _clear < 0f || free < _clear) { _shot = shot; _clear = free; }
-            else _clear = Mathf.MoveTowards(_clear, free, 6f * Time.deltaTime);
-            return from + dir * _clear;
+            free = Mathf.Max(free, radius + 1f);
+            if (shot != this.shot || clearance < 0f || free < clearance) { this.shot = shot; clearance = free; }
+            else clearance = Mathf.MoveTowards(clearance, free, 6f * Time.deltaTime);
+            return from + dir * clearance;
         }
 
         /// <summary>Free distance from the machine's chest along a direction (up to 15 m), for picking the low shot's side.</summary>
         private float room(Vector3 dir)
         {
-            var from = _centre + Vector3.up * (_feet + _height * 0.5f);
+            var from = centre + Vector3.up * (feet + height * 0.5f);
             var free = 15f;
-            var n = Physics.SphereCastNonAlloc(from, CameraRadius, dir, _hits, free, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
+            var n = Physics.SphereCastNonAlloc(from, CameraRadius, dir, hits, free, VantagePhysics.Solid, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if (_hits[i].distance > 0f && !_hits[i].collider.transform.IsChildOf(_boss.transform)) free = Mathf.Min(free, _hits[i].distance);
+                if (hits[i].distance > 0f && !hits[i].collider.transform.IsChildOf(boss.transform)) free = Mathf.Min(free, hits[i].distance);
             return free;
         }
 
         private void overlay(float t)
         {
-            if (_overlay == null) return;
-            _overlay.Bars = Mathf.Clamp01(t / 0.4f) * Mathf.Clamp01((Length - t) / 0.6f);
+            if (letterbox == null) return;
+            letterbox.Bars = Mathf.Clamp01(t / 0.4f) * Mathf.Clamp01((Length - t) / 0.6f);
             if (t >= 0.5f && t < ShotLow - 0.1f)
-                _overlay.Subtitle(0, "Finale: Helipad", "It was waiting for you", VantageLetterbox.Fade(t, 0.5f, ShotLow - 0.1f));
+                letterbox.Subtitle(0, "Finale: Helipad", "It was waiting for you", VantageLetterbox.Fade(t, 0.5f, ShotLow - 0.1f));
             else if (t >= RoarAt + 0.2f && t < ShotArc + 0.6f)
-                _overlay.Subtitle(1, _boss.RifleOnly ? "Only the rifle hurts it" : "The last machine",
+                letterbox.Subtitle(1, boss.RifleOnly ? "Only the rifle hurts it" : "The last machine",
                                   "Bring it down: the helicopter is your way out", VantageLetterbox.Fade(t, RoarAt + 0.2f, ShotArc + 0.6f));
-            else _overlay.Subtitle(-1, "", "", 0f);
+            else letterbox.Subtitle(-1, "", "", 0f);
         }
 
         /// <summary>Camera back, controls back, the fight's stinger; the reveal's sound fades under it.</summary>
         private void finish()
         {
-            if (!_playing) return;
-            _playing = false;
-            if (_camera != null) _camera.transform.SetPositionAndRotation(_endPosition, _endRotation);
-            if (_boss != null && !_boss.IsDead) _boss.Glow(0f);
+            if (!playing) return;
+            playing = false;
+            if (cam != null) cam.transform.SetPositionAndRotation(endPosition, endRotation);
+            if (boss != null && !boss.IsDead) boss.Glow(0f);
             VantageCinematic.End();
-            VantageAudio.Stop(_sound, VantageAudio.Tuning.RevealFade);
-            _sound = null;
-            _overlay?.Destroy();
-            _overlay = null;
-            if (_boss != null && !_boss.IsDead)
+            VantageAudio.Stop(sound, VantageAudio.Tuning.RevealFade);
+            sound = null;
+            letterbox?.Destroy();
+            letterbox = null;
+            if (boss != null && !boss.IsDead)
             {
                 var music = FindAnyObjectByType<VantageMusic>();
                 if (music != null) music.Stinger(VantageSounds.StgBossFight);
@@ -228,7 +228,7 @@ namespace Vantage
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            _overlay?.Destroy();   // a scene reload mid-reveal: VantageCinematic resets itself on load
+            letterbox?.Destroy();   // a scene reload mid-reveal: VantageCinematic resets itself on load
         }
     }
 }

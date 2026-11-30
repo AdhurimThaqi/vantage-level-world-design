@@ -861,9 +861,9 @@ namespace Vantage.EditorTools
         /// </summary>
         private class BoxMesh
         {
-            private readonly List<Vector3> _vertices = new List<Vector3>(), _normals = new List<Vector3>();
-            private readonly List<Vector2> _uv = new List<Vector2>();
-            private readonly List<int> _triangles = new List<int>();
+            private readonly List<Vector3> vertices = new List<Vector3>(), normals = new List<Vector3>();
+            private readonly List<Vector2> uv = new List<Vector2>();
+            private readonly List<int> triangles = new List<int>();
 
             public void Add(Vector3 o, Vector3 a, Vector3 b, Vector3 c)
             {
@@ -880,14 +880,14 @@ namespace Vantage.EditorTools
                 if (flip) normal = -normal;
                 var tu = u.normalized;
                 var tv = Vector3.Cross(normal, tu);
-                var first = _vertices.Count;
+                var first = vertices.Count;
                 foreach (var q in new[] { start, start + u, start + u + v, start + v })
                 {
-                    _vertices.Add(q);
-                    _normals.Add(normal);
-                    _uv.Add(new Vector2(Vector3.Dot(q, tu), Vector3.Dot(q, tv)));
+                    vertices.Add(q);
+                    normals.Add(normal);
+                    uv.Add(new Vector2(Vector3.Dot(q, tu), Vector3.Dot(q, tv)));
                 }
-                _triangles.AddRange(flip ? new[] { first, first + 2, first + 1, first, first + 3, first + 2 }
+                triangles.AddRange(flip ? new[] { first, first + 2, first + 1, first, first + 3, first + 2 }
                                          : new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
             }
 
@@ -895,10 +895,10 @@ namespace Vantage.EditorTools
             public Mesh Build(string name, Transform owner)
             {
                 var mesh = new Mesh { name = name };
-                mesh.SetVertices(_vertices.Select(owner.InverseTransformPoint).ToList());
-                mesh.SetNormals(_normals.Select(owner.InverseTransformDirection).ToList());
-                mesh.SetUVs(0, _uv);
-                mesh.SetTriangles(_triangles, 0);
+                mesh.SetVertices(vertices.Select(owner.InverseTransformPoint).ToList());
+                mesh.SetNormals(normals.Select(owner.InverseTransformDirection).ToList());
+                mesh.SetUVs(0, uv);
+                mesh.SetTriangles(triangles, 0);
                 mesh.RecalculateBounds();
                 mesh.RecalculateTangents();
                 return mesh;

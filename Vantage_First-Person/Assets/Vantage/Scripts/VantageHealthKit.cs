@@ -15,9 +15,28 @@ namespace Vantage
         public float Lift = 0.45f;
         public string Message = "HEALTH RESTORED";
 
-        private Vector3 _home;
-        private Transform _model;
-        private Material _case, _cross;
+        private Vector3 home;
+        private Transform model;
+        private Material caseValue, cross;
+
+        private static readonly System.Collections.Generic.List<VantageHealthKit> All = new System.Collections.Generic.List<VantageHealthKit>();
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
+        /// <summary>The nearest one on the same floor (at most 'height' metres higher or lower), or null.</summary>
+        public static VantageHealthKit Nearest(Vector3 from, float height = 2.5f)
+        {
+            VantageHealthKit best = null;
+            var bestSqr = float.MaxValue;
+            foreach (var one in All)
+            {
+                var d = one.transform.position - from;
+                if (Mathf.Abs(d.y) > height || d.sqrMagnitude >= bestSqr) continue;
+                best = one;
+                bestSqr = d.sqrMagnitude;
+            }
+            return best;
+        }
 
         private void Awake()
         {
@@ -29,27 +48,27 @@ namespace Vantage
             build();
         }
 
-        private void Start() => _home = transform.position;
+        private void Start() => home = transform.position;
 
         private void build()
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            _case = new Material(shader) { color = new Color(0.86f, 0.86f, 0.82f) };
-            _cross = new Material(shader) { color = new Color(0.8f, 0.08f, 0.06f) };
-            _cross.EnableKeyword("_EMISSION");
-            _cross.SetColor("_EmissionColor", new Color(0.9f, 0.1f, 0.06f) * 1.6f);
+            caseValue = new Material(shader) { color = new Color(0.86f, 0.86f, 0.82f) };
+            cross = new Material(shader) { color = new Color(0.8f, 0.08f, 0.06f) };
+            cross.EnableKeyword("_EMISSION");
+            cross.SetColor("_EmissionColor", new Color(0.9f, 0.1f, 0.06f) * 1.6f);
 
-            _model = new GameObject("Model").transform;
-            _model.SetParent(transform, false);
-            _model.localPosition = Vector3.up * Lift;
-            part("Case", PrimitiveType.Cube, new Vector3(0.5f, 0.32f, 0.22f), Vector3.zero, _case);
-            part("Handle", PrimitiveType.Cube, new Vector3(0.2f, 0.05f, 0.05f), new Vector3(0, 0.2f, 0), _case);
+            model = new GameObject("Model").transform;
+            model.SetParent(transform, false);
+            model.localPosition = Vector3.up * Lift;
+            part("Case", PrimitiveType.Cube, new Vector3(0.5f, 0.32f, 0.22f), Vector3.zero, caseValue);
+            part("Handle", PrimitiveType.Cube, new Vector3(0.2f, 0.05f, 0.05f), new Vector3(0, 0.2f, 0), caseValue);
             foreach (var side in new[] { 1f, -1f })
             {
                 var z = side * 0.112f;
-                part("Cross V", PrimitiveType.Cube, new Vector3(0.07f, 0.22f, 0.01f), new Vector3(0, 0, z), _cross);
-                part("Cross H", PrimitiveType.Cube, new Vector3(0.22f, 0.07f, 0.01f), new Vector3(0, 0, z), _cross);
+                part("Cross V", PrimitiveType.Cube, new Vector3(0.07f, 0.22f, 0.01f), new Vector3(0, 0, z), cross);
+                part("Cross H", PrimitiveType.Cube, new Vector3(0.22f, 0.07f, 0.01f), new Vector3(0, 0, z), cross);
             }
 
             var light = new GameObject("Glow").AddComponent<Light>();
@@ -67,7 +86,7 @@ namespace Vantage
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
             Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(_model, false);
+            go.transform.SetParent(model, false);
             go.transform.localPosition = at;
             go.transform.localScale = size;
             var r = go.GetComponent<Renderer>();
@@ -77,9 +96,9 @@ namespace Vantage
 
         private void Update()
         {
-            if (_model == null) return;
-            _model.Rotate(Vector3.up, SpinSpeed * Time.deltaTime, Space.World);
-            _model.localPosition = Vector3.up * (Lift + Mathf.Sin(Time.time * 2f) * BobHeight);
+            if (model == null) return;
+            model.Rotate(Vector3.up, SpinSpeed * Time.deltaTime, Space.World);
+            model.localPosition = Vector3.up * (Lift + Mathf.Sin(Time.time * 2f) * BobHeight);
         }
 
         // Stay as well as Enter: a player who walked over it at full health and got hurt on it takes it then.
@@ -100,8 +119,8 @@ namespace Vantage
 
         private void OnDestroy()
         {
-            if (_case != null) Destroy(_case);
-            if (_cross != null) Destroy(_cross);
+            if (caseValue != null) Destroy(caseValue);
+            if (cross != null) Destroy(cross);
         }
     }
 }

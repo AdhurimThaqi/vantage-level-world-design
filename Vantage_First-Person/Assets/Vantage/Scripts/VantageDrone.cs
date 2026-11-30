@@ -74,58 +74,58 @@ namespace Vantage
             return false;
         }
 
-        private CharacterHealth _health;
-        private Vector3 _home;
-        private Vector3 _patrolTarget;
-        private BaseActor _target;
-        private Vector3 _lastKnown;
-        private bool _alerted;
-        private float _nextShot;
-        private float _windUpStart = -1f;
-        private float _strafeSign = 1f;
-        private float _nextStrafeFlip;
-        private float _tracerOff;
-        private Color _eyeIdle = new Color(1f, 0.25f, 0.1f);
-        private Material _eyeMaterial;
-        private float _shownCharge = -1f;
-        private static readonly RaycastHit[] _hits = new RaycastHit[16];
+        private CharacterHealth health;
+        private Vector3 home;
+        private Vector3 patrolTarget;
+        private BaseActor target;
+        private Vector3 lastKnown;
+        private bool alerted;
+        private float nextShot;
+        private float windUpStart = -1f;
+        private float strafeSign = 1f;
+        private float nextStrafeFlip;
+        private float tracerOff;
+        private Color eyeIdle = new Color(1f, 0.25f, 0.1f);
+        private Material eyeMaterial;
+        private float shownCharge = -1f;
+        private static readonly RaycastHit[] hits = new RaycastHit[16];
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
-        private bool _engaging;
-        public bool Engaging => !IsDead && _engaging;
+        private bool engaging;
+        public bool Engaging => !IsDead && engaging;
 
         private void Awake()
         {
-            _health = GetComponent<CharacterHealth>();
-            _home = transform.position;
-            _patrolTarget = _home;
-            _nextShot = Time.time + Random.Range(0.5f, FireInterval);
+            health = GetComponent<CharacterHealth>();
+            home = transform.position;
+            patrolTarget = home;
+            nextShot = Time.time + Random.Range(0.5f, FireInterval);
             if (Tracer != null)
                 Tracer.enabled = false;
             // One material instance per drone, made once (Renderer.material copies on first access).
             if (Eye != null && Eye.material.HasProperty(EmissionColor))
-                _eyeMaterial = Eye.material;
+                eyeMaterial = Eye.material;
             if (Recoil != null)
             {
-                _recoilRest = new Vector3[Recoil.Length];
+                recoilRest = new Vector3[Recoil.Length];
                 for (int i = 0; i < Recoil.Length; i++)
-                    if (Recoil[i] != null) _recoilRest[i] = Recoil[i].localPosition;
+                    if (Recoil[i] != null) recoilRest[i] = Recoil[i].localPosition;
             }
         }
 
-        private Vector3[] _recoilRest;
-        private float _recoil;
+        private Vector3[] recoilRest;
+        private float recoil;
 
         /// <summary>Barrels back by RecoilDistance at a shot, easing forward again over ~0.15 s.</summary>
         private void applyRecoil()
         {
-            if (_recoilRest == null || _recoil <= 0f)
+            if (recoilRest == null || recoil <= 0f)
                 return;
-            _recoil = Mathf.Max(0f, _recoil - Time.deltaTime / 0.15f);
-            var back = -(Head != null ? Head : transform).forward * (RecoilDistance * _recoil * _recoil);
+            recoil = Mathf.Max(0f, recoil - Time.deltaTime / 0.15f);
+            var back = -(Head != null ? Head : transform).forward * (RecoilDistance * recoil * recoil);
             for (int i = 0; i < Recoil.Length; i++)
                 if (Recoil[i] != null)
-                    Recoil[i].localPosition = _recoilRest[i] + Recoil[i].parent.InverseTransformVector(back);
+                    Recoil[i].localPosition = recoilRest[i] + Recoil[i].parent.InverseTransformVector(back);
         }
 
         private void Start()
@@ -138,11 +138,11 @@ namespace Vantage
                 if (synth != null) synth.gameObject.SetActive(false);
                 return;
             }
-            _hum = VantageAudio.PlayLoop(VantageSounds.DroneHum, transform);
-            if (_hum != null && synth != null) synth.gameObject.SetActive(false);
+            hum = VantageAudio.PlayLoop(VantageSounds.DroneHum, transform);
+            if (hum != null && synth != null) synth.gameObject.SetActive(false);
         }
 
-        private AudioSource _hum;
+        private AudioSource hum;
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
@@ -152,7 +152,7 @@ namespace Vantage
             if (IsDead)
                 return;
 
-            if (_health.Health <= 0)
+            if (health.Health <= 0)
             {
                 die();
                 return;
@@ -160,18 +160,18 @@ namespace Vantage
 
             spinRotors();
             applyRecoil();
-            if (Tracer != null && Tracer.enabled && Time.time > _tracerOff)
+            if (Tracer != null && Tracer.enabled && Time.time > tracerOff)
                 Tracer.enabled = false;
 
             // The whole decision: in sight → attack and hold position; lost → follow to where it was last seen;
             // last enemies of the level → come to the player; otherwise guard the post.
-            _target = VantageEvents.ActivePlayer();
-            var canSee = _target != null && inSightRange(_target) && canSeeTarget(out _);
-            _engaging = canSee;
+            target = VantageEvents.ActivePlayer();
+            var canSee = target != null && inSightRange(target) && canSeeTarget(out _);
+            engaging = canSee;
             if (canSee)
             {
-                _alerted = true;
-                _lastKnown = aimPoint(_target);
+                alerted = true;
+                lastKnown = aimPoint(target);
             }
 
             if (Mobile)
@@ -185,28 +185,28 @@ namespace Vantage
 
         private bool inSightRange(BaseActor target)
         {
-            var range = _alerted ? ChaseRange : DetectRange;
+            var range = alerted ? ChaseRange : DetectRange;
             return (target.transform.position - transform.position).sqrMagnitude <= range * range;
         }
 
         private bool canSeeTarget(out Vector3 point)
         {
-            point = aimPoint(_target);
+            point = aimPoint(target);
             var origin = Muzzle != null ? Muzzle.position : transform.position;
             var direction = point - origin;
-            var count = Physics.RaycastNonAlloc(origin, direction.normalized, _hits, direction.magnitude + 0.5f, VantagePhysics.Sight, QueryTriggerInteraction.Ignore);
+            var count = Physics.RaycastNonAlloc(origin, direction.normalized, hits, direction.magnitude + 0.5f, VantagePhysics.Sight, QueryTriggerInteraction.Ignore);
 
             var closest = float.MaxValue;
             Transform first = null;
             for (int i = 0; i < count; i++)
             {
-                if (_hits[i].collider.transform.IsChildOf(transform) || _hits[i].distance >= closest)
+                if (hits[i].collider.transform.IsChildOf(transform) || hits[i].distance >= closest)
                     continue;
-                closest = _hits[i].distance;
-                first = _hits[i].collider.transform;
+                closest = hits[i].distance;
+                first = hits[i].collider.transform;
             }
 
-            return first != null && first.IsChildOf(_target.transform);
+            return first != null && first.IsChildOf(target.transform);
         }
 
         private static Vector3 aimPoint(BaseActor actor) => VantagePhysics.AimPoint(actor);
@@ -221,9 +221,9 @@ namespace Vantage
             Vector3 step;
             if (canSee)
                 step = towards(combatPosition(), Speed);                          // attack: hold distance, strafe
-            else if (_target != null && levels != null && levels.Hunting)
-                step = alongPath(_target.transform.position, Speed);              // last enemies come to the player
-            else if (_alerted)
+            else if (target != null && levels != null && levels.Hunting)
+                step = alongPath(target.transform.position, Speed);              // last enemies come to the player
+            else if (alerted)
                 step = followLastKnown();                                         // lost sight: go where it was seen
             else
                 step = guard();
@@ -236,41 +236,41 @@ namespace Vantage
         /// <summary>In sight: keep the preferred distance, circle sideways, stay a little above the player's eyes.</summary>
         private Vector3 combatPosition()
         {
-            var targetPos = aimPoint(_target);
+            var targetPos = aimPoint(target);
             var away = transform.position - targetPos;
             away.y = 0;
             if (away.sqrMagnitude < 0.01f)
                 away = transform.forward;
             away.Normalize();
 
-            if (Time.time > _nextStrafeFlip)
+            if (Time.time > nextStrafeFlip)
             {
-                _strafeSign = Random.value < 0.5f ? -1f : 1f;
-                _nextStrafeFlip = Time.time + Random.Range(1.5f, 3.5f);
+                strafeSign = Random.value < 0.5f ? -1f : 1f;
+                nextStrafeFlip = Time.time + Random.Range(1.5f, 3.5f);
             }
-            var position = targetPos + away * PreferredDistance + Vector3.Cross(Vector3.up, away) * _strafeSign * 2.5f;
+            var position = targetPos + away * PreferredDistance + Vector3.Cross(Vector3.up, away) * strafeSign * 2.5f;
             position.y = targetPos.y + HoverHeight * 0.6f;
             return position;
         }
 
         private Vector3 followLastKnown()
         {
-            var step = alongPath(_lastKnown, Speed);
-            var flat = _lastKnown - transform.position;
+            var step = alongPath(lastKnown, Speed);
+            var flat = lastKnown - transform.position;
             flat.y = 0;
             if (flat.sqrMagnitude < 2.25f)
-                _alerted = false; // reached the spot and the player is gone: back to the post
+                alerted = false; // reached the spot and the player is gone: back to the post
             return step;
         }
 
         /// <summary>Idle: drift around the post; if chasing took it far away, fly back along the NavMesh.</summary>
         private Vector3 guard()
         {
-            if ((transform.position - _home).sqrMagnitude > PatrolRadius * PatrolRadius * 4f)
-                return alongPath(_home, Speed * 0.6f);
-            if ((transform.position - _patrolTarget).sqrMagnitude < 0.25f)
-                _patrolTarget = _home + new Vector3(Random.Range(-PatrolRadius, PatrolRadius), Random.Range(-0.4f, 0.4f), Random.Range(-PatrolRadius, PatrolRadius));
-            return towards(_patrolTarget, Speed * 0.4f);
+            if ((transform.position - home).sqrMagnitude > PatrolRadius * PatrolRadius * 4f)
+                return alongPath(home, Speed * 0.6f);
+            if ((transform.position - patrolTarget).sqrMagnitude < 0.25f)
+                patrolTarget = home + new Vector3(Random.Range(-PatrolRadius, PatrolRadius), Random.Range(-0.4f, 0.4f), Random.Range(-PatrolRadius, PatrolRadius));
+            return towards(patrolTarget, Speed * 0.4f);
         }
 
         private Vector3 towards(Vector3 point, float speed) => Vector3.ClampMagnitude(point - transform.position, speed * Time.deltaTime);
@@ -280,35 +280,35 @@ namespace Vantage
         [Tooltip("Height above the walkable floor while following a path (low enough to pass under door frames).")]
         public float PathHeight = 1.5f;
         private const float RepathInterval = 0.5f;
-        private NavMeshPath _path;
-        private readonly Vector3[] _corners = new Vector3[24];
-        private int _cornerCount, _corner;
-        private float _nextRepath;
-        private Vector3 _pathGoal;
+        private NavMeshPath path;
+        private readonly Vector3[] corners = new Vector3[24];
+        private int cornerCount, corner;
+        private float nextRepath;
+        private Vector3 pathGoal;
 
         private Vector3 alongPath(Vector3 goal, float speed)
         {
-            if (Time.time >= _nextRepath || (goal - _pathGoal).sqrMagnitude > 4f)
+            if (Time.time >= nextRepath || (goal - pathGoal).sqrMagnitude > 4f)
                 repath(goal);
-            if (_cornerCount == 0)
+            if (cornerCount == 0)
                 return towards(goal + Vector3.up * PathHeight, speed); // no path (off the NavMesh): fly straight
 
-            while (_corner < _cornerCount - 1 && (_corners[_corner] + Vector3.up * PathHeight - transform.position).sqrMagnitude < 0.36f)
-                _corner++;
-            return towards(_corners[_corner] + Vector3.up * PathHeight, speed);
+            while (corner < cornerCount - 1 && (corners[corner] + Vector3.up * PathHeight - transform.position).sqrMagnitude < 0.36f)
+                corner++;
+            return towards(corners[corner] + Vector3.up * PathHeight, speed);
         }
 
         private void repath(Vector3 goal)
         {
-            _nextRepath = Time.time + RepathInterval;
-            _pathGoal = goal;
-            _cornerCount = 0;
-            _path ??= new NavMeshPath();
+            nextRepath = Time.time + RepathInterval;
+            pathGoal = goal;
+            cornerCount = 0;
+            path ??= new NavMeshPath();
             if (NavMesh.SamplePosition(transform.position + Vector3.down * PathHeight, out var from, 2.5f, NavMesh.AllAreas)
                 && NavMesh.SamplePosition(goal, out var to, 2.5f, NavMesh.AllAreas)
-                && NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, _path))
-                _cornerCount = _path.GetCornersNonAlloc(_corners);
-            _corner = Mathf.Min(1, Mathf.Max(0, _cornerCount - 1)); // corner 0 is where the drone already is
+                && NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path))
+                cornerCount = path.GetCornersNonAlloc(corners);
+            corner = Mathf.Min(1, Mathf.Max(0, cornerCount - 1)); // corner 0 is where the drone already is
         }
 
         /// <summary>
@@ -348,8 +348,8 @@ namespace Vantage
             var head = Head != null ? Head : transform;
             Vector3 look;
 
-            if (_alerted && _target != null)
-                look = (canSee ? aimPoint(_target) : _lastKnown) - head.position;
+            if (alerted && target != null)
+                look = (canSee ? aimPoint(target) : lastKnown) - head.position;
             else
                 look = Mobile ? transform.forward : Quaternion.Euler(0, Time.time * 20f, 0) * Vector3.forward;
 
@@ -369,33 +369,33 @@ namespace Vantage
 
         private void shoot(bool canSee)
         {
-            if (!canSee || Vector3.Distance(transform.position, _target.transform.position) > Range)
+            if (!canSee || Vector3.Distance(transform.position, target.transform.position) > Range)
             {
-                _windUpStart = -1f;
+                windUpStart = -1f;
                 setEye(0f);
                 return;
             }
 
-            if (Time.time < _nextShot)
+            if (Time.time < nextShot)
                 return;
 
-            if (_windUpStart < 0)
-                _windUpStart = Time.time;
+            if (windUpStart < 0)
+                windUpStart = Time.time;
 
-            var charge = (Time.time - _windUpStart) / Mathf.Max(0.01f, WindUp);
+            var charge = (Time.time - windUpStart) / Mathf.Max(0.01f, WindUp);
             setEye(charge);
             if (charge < 1f)
                 return;
 
-            _windUpStart = -1f;
-            _nextShot = Time.time + FireInterval * Random.Range(0.85f, 1.15f);
+            windUpStart = -1f;
+            nextShot = Time.time + FireInterval * Random.Range(0.85f, 1.15f);
             fire();
         }
 
         private void fire()
         {
             var origin = Muzzle != null ? Muzzle.position : transform.position;
-            var point = aimPoint(_target);
+            var point = aimPoint(this.target);
             var distance = Vector3.Distance(origin, point);
 
             // Accuracy drops with distance; a miss goes past the player's head.
@@ -423,10 +423,10 @@ namespace Vantage
                 Tracer.enabled = true;
                 Tracer.SetPosition(0, origin);
                 Tracer.SetPosition(1, end);
-                _tracerOff = Time.time + 0.06f;
+                tracerOff = Time.time + 0.06f;
             }
 
-            _recoil = 1f;
+            recoil = 1f;
             if (MuzzleFlash != null && Muzzle != null)
                 Destroy(Instantiate(MuzzleFlash, Muzzle.position, Muzzle.rotation, Muzzle), 1.5f);
 
@@ -454,12 +454,12 @@ namespace Vantage
         private void setEye(float charge)
         {
             charge = Mathf.Clamp01(charge);
-            if (charge == _shownCharge)
+            if (charge == shownCharge)
                 return; // idle drones would otherwise rewrite the same colour every frame
-            _shownCharge = charge;
-            var glow = Color.Lerp(_eyeIdle, new Color(1f, 0.95f, 0.6f), charge);
-            if (_eyeMaterial != null)
-                _eyeMaterial.SetColor(EmissionColor, glow * (2f + charge * 6f));
+            shownCharge = charge;
+            var glow = Color.Lerp(eyeIdle, new Color(1f, 0.95f, 0.6f), charge);
+            if (eyeMaterial != null)
+                eyeMaterial.SetColor(EmissionColor, glow * (2f + charge * 6f));
             if (EyeLight != null)
             {
                 EyeLight.color = glow;
@@ -475,7 +475,7 @@ namespace Vantage
             if (IsDead)
                 return;
 
-            _health.Deal(hit.Damage);
+            health.Deal(hit.Damage);
 
             if (HitEffect != null)
                 Destroy(Instantiate(HitEffect, hit.Position, Quaternion.LookRotation(hit.Normal)), 3f);
@@ -486,12 +486,12 @@ namespace Vantage
                 var attacker = hit.Attacker.GetComponentInParent<BaseActor>();
                 if (attacker != null && attacker.Side != VantageTowerLevels.EnemySide)
                 {
-                    _alerted = true;
-                    _lastKnown = aimPoint(attacker);
+                    alerted = true;
+                    lastKnown = aimPoint(attacker);
                 }
             }
 
-            if (_health.Health <= 0)
+            if (health.Health <= 0)
                 die();
         }
 
@@ -501,8 +501,8 @@ namespace Vantage
                 return;
 
             IsDead = true;
-            if (_eyeMaterial != null)
-                _eyeMaterial.SetColor(EmissionColor, Color.black);
+            if (eyeMaterial != null)
+                eyeMaterial.SetColor(EmissionColor, Color.black);
             if (EyeLight != null)
                 EyeLight.enabled = false;
             if (Tracer != null)
@@ -511,8 +511,8 @@ namespace Vantage
             var hum = GetComponentInChildren<VantageProceduralAudio>();
             if (hum != null)
                 hum.GetComponent<AudioSource>().Stop();
-            VantageAudio.Stop(_hum, 0.3f);
-            _hum = null;
+            VantageAudio.Stop(this.hum, 0.3f);
+            this.hum = null;
 
             if (DeathExplosion != null)
                 Destroy(Instantiate(DeathExplosion, transform.position, Quaternion.identity), 5f);

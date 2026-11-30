@@ -66,6 +66,14 @@ namespace Vantage
         public Vector2 SentryRadioDistance = new Vector2(2f, 25f);
         [Range(0f, 1f)] public float SentryRadioVolume = 0.25f;
 
+        [Header("The player character's voice (VO_Guide)")]
+        [Tooltip("Loudness every line is brought to (LUFS): higher is louder. Guns are about -18.")]
+        [Range(-30f, -10f)] public float VoiceLoudness = -17f;
+        [Tooltip("How far music, effects (with the soldiers' shouts) and ambience go down under a line (dB).")]
+        [Range(-30f, 0f)] public float VoiceDipMusic = -9f;
+        [Range(-30f, 0f)] public float VoiceDipEffects = -7f;
+        [Range(-30f, 0f)] public float VoiceDipAmbience = -7f;
+
         [Header("Cutscenes")]
         [Tooltip("Seconds into each CAM_Swoosh clip where its peak sits: a swoosh starts this long before its camera cut.")]
         public float SwooshPeak = 0.6f;
@@ -97,19 +105,19 @@ namespace Vantage
         public List<SoundEvent> Events = new List<SoundEvent>();
         public SoundTuning Tuning = new SoundTuning();
 
-        private Dictionary<string, SoundEvent> _byName;
+        private Dictionary<string, SoundEvent> byName;
 
         public SoundEvent Find(string name)
         {
-            if (_byName == null || _byName.Count != Events.Count)
+            if (byName == null || byName.Count != Events.Count)
             {
-                _byName = new Dictionary<string, SoundEvent>(Events.Count);
+                byName = new Dictionary<string, SoundEvent>(Events.Count);
                 foreach (var e in Events)
-                    if (e != null && !string.IsNullOrEmpty(e.Name)) _byName[e.Name] = e;
+                    if (e != null && !string.IsNullOrEmpty(e.Name)) byName[e.Name] = e;
             }
-            return name != null && _byName.TryGetValue(name, out var found) ? found : null;
+            return name != null && byName.TryGetValue(name, out var found) ? found : null;
         }
 
-        private void OnValidate() => _byName = null;
+        private void OnValidate() => byName = null;
     }
 }

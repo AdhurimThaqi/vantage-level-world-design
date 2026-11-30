@@ -30,15 +30,15 @@ namespace Vantage
         private static Color Enemy => VantageUI.Danger;
 
         private const int MaxDots = 24;
-        private float _otherFloor = 3f;
+        private float otherFloor = 3f;
 
-        private RectTransform _frame;
-        private RawImage _map, _ring;
-        private RectTransform _canvas;
-        private RectTransform _arrow, _tower;
-        private TMP_Text _distance, _place;
-        private readonly List<Image> _dots = new List<Image>();
-        private int _shownMetres = -1, _shownPlace = -2;
+        private RectTransform frame;
+        private RawImage map, ring;
+        private RectTransform canvas;
+        private RectTransform arrowIcon, tower;
+        private TMP_Text distance, placeText;
+        private readonly List<Image> dots = new List<Image>();
+        private int shownMetres = -1, shownPlace = -2;
 
         private void Start()
         {
@@ -54,8 +54,8 @@ namespace Vantage
         {
             // Hidden while a cinematic has the camera (intro, extraction) and under the pause menu.
             var hidden = VantageCinematic.Active || VantageMainMenu.GamePaused;
-            if (_canvas.gameObject.activeSelf == hidden)
-                _canvas.gameObject.SetActive(!hidden);
+            if (canvas.gameObject.activeSelf == hidden)
+                canvas.gameObject.SetActive(!hidden);
             var player = VantageEvents.ActivePlayer();
             if (player == null)
                 return; // dead: the map holds its last view under the death screen
@@ -64,21 +64,21 @@ namespace Vantage
             var view = ViewMetres / WorldArea.width;
             var u = (pos.x - WorldArea.x) / WorldArea.width;
             var v = (pos.z - WorldArea.y) / WorldArea.height;
-            _map.uvRect = new Rect(u - view / 2, v - view / 2, view, view * WorldArea.width / WorldArea.height);
-            if (_ring != null) _ring.uvRect = _map.uvRect;
+            map.uvRect = new Rect(u - view / 2, v - view / 2, view, view * WorldArea.width / WorldArea.height);
+            if (ring != null) ring.uvRect = map.uvRect;
 
-            _arrow.localEulerAngles = new Vector3(0, 0, -player.transform.eulerAngles.y);
+            arrowIcon.localEulerAngles = new Vector3(0, 0, -player.transform.eulerAngles.y);
 
             if (Tower != null)
             {
                 var offset = toMap(Tower.position - pos, out var inside);
-                _tower.anchoredPosition = offset;
-                _tower.localScale = Vector3.one * (inside ? 1f : 0.8f);
+                tower.anchoredPosition = offset;
+                tower.localScale = Vector3.one * (inside ? 1f : 0.8f);
                 var metres = Mathf.RoundToInt(Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(Tower.position.x, Tower.position.z)));
-                if (metres != _shownMetres)
+                if (metres != shownMetres)
                 {
-                    _shownMetres = metres;
-                    _distance.text = metres < 15 ? VantageUI.Caps("At the tower") : VantageUI.Caps($"Tower {metres} m");
+                    shownMetres = metres;
+                    distance.text = metres < 15 ? VantageUI.Caps("At the tower") : VantageUI.Caps($"Tower {metres} m");
                 }
             }
 
@@ -91,9 +91,9 @@ namespace Vantage
         {
             var levels = VantageTowerLevels.Instance;
             var level = levels == null ? -1 : levels.LevelAt(pos);
-            if (level == _shownPlace) return;
-            _shownPlace = level;
-            _place.text = VantageUI.Caps(level < 0 ? "Military base" : "Tower · " + levels.LevelName(level));
+            if (level == shownPlace) return;
+            shownPlace = level;
+            placeText.text = VantageUI.Caps(level < 0 ? "Military base" : "Tower · " + levels.LevelName(level));
         }
 
         /// <summary>World offset → minimap pixels, clamped to the frame edge. 'inside' is false when clamped.</summary>
@@ -113,7 +113,7 @@ namespace Vantage
             // While the level's last enemies hunt the player, they are shown at any distance (pinned to the edge).
             var levels = VantageTowerLevels.Instance;
             var showAll = levels != null && levels.Hunting;
-            _otherFloor = levels != null ? levels.FloorSpacing * 0.75f : 3f;
+            otherFloor = levels != null ? levels.FloorSpacing * 0.75f : 3f;
             var shown = 0;
             for (int i = 0; i < VantageDrone.All.Count; i++)
             {
@@ -128,8 +128,8 @@ namespace Vantage
                 if (actor != null && actor.Side == VantageTowerLevels.EnemySide && actor.IsAlive && actor.isActiveAndEnabled)
                     shown = dot(shown, actor.transform.position - pos, showAll);
             }
-            for (int i = shown; i < _dots.Count; i++)
-                _dots[i].enabled = false;
+            for (int i = shown; i < dots.Count; i++)
+                dots[i].enabled = false;
         }
 
         private int dot(int index, Vector3 offset, bool showAll)
@@ -139,13 +139,13 @@ namespace Vantage
             var p = toMap(offset, out var inside);
             if (!inside && !showAll)
                 return index;
-            if (index >= _dots.Count)
-                _dots.Add(VantageUI.Image(VantageUI.Rect("Enemy", _frame, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8)), Enemy, VantageUI.Circle));
-            var d = _dots[index];
+            if (index >= dots.Count)
+                dots.Add(VantageUI.Image(VantageUI.Rect("Enemy", frame, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8)), Enemy, VantageUI.Circle));
+            var d = dots[index];
             d.enabled = true;
             d.rectTransform.anchoredPosition = p;
             // Enemies far above or below the player (other floors) are faded.
-            d.color = new Color(Enemy.r, Enemy.g, Enemy.b, Mathf.Abs(offset.y) > _otherFloor ? 0.35f : 1f);
+            d.color = new Color(Enemy.r, Enemy.g, Enemy.b, Mathf.Abs(offset.y) > otherFloor ? 0.35f : 1f);
             return index + 1;
         }
 
@@ -154,34 +154,34 @@ namespace Vantage
         private void build()
         {
             var canvas = VantageUI.Canvas("VANTAGE Minimap Canvas", 40, transform);
-            _canvas = canvas;
+            this.canvas = canvas;
 
             // Top-left corner: the map in a thin frame, distance and place below it.
             var panel = VantageUI.Rect("Minimap", canvas, new Vector2(0, 1), new Vector2(40, -40), new Vector2(SizePixels + 4, SizePixels + 4));
             VantageUI.Image(panel, new Color(1f, 1f, 1f, 0.25f));
-            _frame = VantageUI.Rect("Map Frame", panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(SizePixels, SizePixels));
-            _frame.gameObject.AddComponent<RectMask2D>();
-            _map = _frame.gameObject.AddComponent<RawImage>();
-            _map.texture = Map;
-            _map.raycastTarget = false;
-            _map.color = new Color(0.8f, 0.8f, 0.8f);
+            frame = VantageUI.Rect("Map Frame", panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(SizePixels, SizePixels));
+            frame.gameObject.AddComponent<RectMask2D>();
+            map = frame.gameObject.AddComponent<RawImage>();
+            map.texture = Map;
+            map.raycastTarget = false;
+            map.color = new Color(0.8f, 0.8f, 0.8f);
             var ring = ringTexture();
             if (ring != null)
             {
-                _ring = VantageUI.Stretch("Warning Ring", _frame).gameObject.AddComponent<RawImage>();
-                _ring.texture = ring;
-                _ring.raycastTarget = false;
+                this.ring = VantageUI.Stretch("Warning Ring", frame).gameObject.AddComponent<RawImage>();
+                this.ring.texture = ring;
+                this.ring.raycastTarget = false;
             }
 
-            _tower = VantageUI.Rect("Tower", _frame, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14, 14));
-            VantageUI.Image(_tower, Accent, VantageUI.Pixel).rectTransform.localEulerAngles = new Vector3(0, 0, 45);
-            _arrow = VantageUI.Rect("Player", _frame, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18, 18));
-            VantageUI.Image(_arrow, Color.white, arrow());
-            VantageUI.Text(_frame, "N", 20, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(30, 24)).color = Accent;
+            tower = VantageUI.Rect("Tower", frame, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14, 14));
+            VantageUI.Image(tower, Accent, VantageUI.Pixel).rectTransform.localEulerAngles = new Vector3(0, 0, 45);
+            arrowIcon = VantageUI.Rect("Player", frame, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18, 18));
+            VantageUI.Image(arrowIcon, Color.white, arrow());
+            VantageUI.Text(frame, "N", 20, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(30, 24)).color = Accent;
 
-            _distance = VantageUI.Text(canvas, "Distance", 24, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(42, -SizePixels - 52), new Vector2(SizePixels, 28));
-            _place = VantageUI.Text(canvas, "Place", 18, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(42, -SizePixels - 78), new Vector2(SizePixels, 24));
-            _place.color = VantageUI.Muted;
+            distance = VantageUI.Text(canvas, "Distance", 24, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(42, -SizePixels - 52), new Vector2(SizePixels, 28));
+            placeText = VantageUI.Text(canvas, "Place", 18, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(42, -SizePixels - 78), new Vector2(SizePixels, 24));
+            placeText.color = VantageUI.Muted;
         }
 
         /// <summary>
@@ -212,12 +212,12 @@ namespace Vantage
             return tex;
         }
 
-        private static Sprite _arrowSprite;
+        private static Sprite arrowSprite;
 
         /// <summary>A white arrowhead pointing up (+y), drawn once.</summary>
         private static Sprite arrow()
         {
-            if (_arrowSprite != null) return _arrowSprite;
+            if (arrowSprite != null) return arrowSprite;
             const int n = 64;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var px = new Color[n * n];
@@ -231,7 +231,7 @@ namespace Vantage
                 }
             tex.SetPixels(px);
             tex.Apply();
-            return _arrowSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+            return arrowSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
         }
 
         #endregion

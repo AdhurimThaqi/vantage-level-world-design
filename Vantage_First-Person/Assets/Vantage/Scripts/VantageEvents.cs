@@ -45,16 +45,16 @@ namespace Vantage
         /// cleared by the same object when the player leaves (only if it still owns it).
         /// </summary>
         public static string Prompt { get; private set; }
-        private static object _promptOwner;
+        private static object promptOwner;
 
-        public static void SetPrompt(object owner, string text) { _promptOwner = owner; Prompt = text; }
-        public static void ClearPrompt(object owner) { if (_promptOwner == owner) { _promptOwner = null; Prompt = null; } }
+        public static void SetPrompt(object owner, string text) { promptOwner = owner; Prompt = text; }
+        public static void ClearPrompt(object owner) { if (promptOwner == owner) { promptOwner = null; Prompt = null; } }
 
         /// <summary>Static events outlive a scene reload; anything static that subscribes clears itself here.</summary>
-        public static void ResetPrompt() { _promptOwner = null; Prompt = null; }
+        public static void ResetPrompt() { promptOwner = null; Prompt = null; }
 
-        private static CoverShooter.BaseActor _player;
-        private static int _playerFrame = -1;
+        private static CoverShooter.BaseActor player;
+        private static int playerFrame = -1;
 
         /// <summary>
         /// The player character, or null while it is dead or not spawned. Looked up once per frame
@@ -62,17 +62,17 @@ namespace Vantage
         /// </summary>
         public static CoverShooter.BaseActor ActivePlayer()
         {
-            if (_playerFrame == Time.frameCount)
-                return _player;
-            _playerFrame = Time.frameCount;
-            _player = null;
+            if (playerFrame == Time.frameCount)
+                return player;
+            playerFrame = Time.frameCount;
+            player = null;
             for (int i = 0; i < CoverShooter.Actors.Count; i++)
             {
                 var actor = CoverShooter.Actors.Get(i);
                 if (actor != null && actor.Side != 0 && actor.IsAlive && actor.isActiveAndEnabled)
-                    _player = actor;
+                    player = actor;
             }
-            return _player;
+            return player;
         }
     }
 }

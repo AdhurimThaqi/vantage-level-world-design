@@ -611,6 +611,96 @@ MonoBehaviour:
     MaxDistance: 35
     Loop: 0
     Group: SFX
+  - Name: VO_Guide_Start
+    Clips:
+    - {fileID: 8300000, guid: 0ea9dd04a24ab134e8aa40b207492e0f, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Level2
+    Clips:
+    - {fileID: 8300000, guid: 9565ac3d75d7675469ede255f78f3705, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Rifle
+    Clips:
+    - {fileID: 8300000, guid: bdcc7cc69927af44a89a9820cd4bd15d, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Key
+    Clips:
+    - {fileID: 8300000, guid: f4036ab515a700747821d47a9a2e6cbb, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Level3
+    Clips:
+    - {fileID: 8300000, guid: fbc29f6b00ecd4b4583c61db11eb4417, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Grenades
+    Clips:
+    - {fileID: 8300000, guid: 159b5cd56826b3a408f7f54dc98a0c37, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Helipad
+    Clips:
+    - {fileID: 8300000, guid: c8d33ac7b46d659428c21080d4bc16eb, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_Mech
+    Clips:
+    - {fileID: 8300000, guid: bca0d5cc6e293ee42b50239e6670d32a, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
+  - Name: VO_Guide_End
+    Clips:
+    - {fileID: 8300000, guid: 86e80e17885dc954abaad1846ec06f1f, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: UI
   Tuning:
     PoolSize: 24
     TemplateSoundDistance: {x: 1, y: 500}
@@ -627,6 +717,10 @@ MonoBehaviour:
     WarningCallVolume: 0.9
     SentryRadioDistance: {x: 2, y: 25}
     SentryRadioVolume: 0.25
+    VoiceLoudness: -17
+    VoiceDipMusic: -9
+    VoiceDipEffects: -7
+    VoiceDipAmbience: -7
     SwooshPeak: 0.6
     SwooshCutOffset: 0
     SwooshMovePeakAt: 0.6
