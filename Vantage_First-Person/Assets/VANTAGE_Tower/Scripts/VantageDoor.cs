@@ -268,6 +268,18 @@ namespace Vantage
             updateObstacle();
         }
         public bool ShutterClosed => shutterT <= 0.001f;
+        /// <summary>VANTAGE change (2026-11-30): the gap this shutter closes, floor to lintel, whatever its state.</summary>
+        public Bounds ShutterOpening
+        {
+            get
+            {
+                var r = GetComponentInChildren<Renderer>();
+                var b = r != null ? r.bounds : new Bounds(transform.position, Vector3.one);
+                if (started) { var c = b.center; c.y = shutterOpenPos.y; b = new Bounds(c, new Vector3(b.size.x, 0.1f, b.size.z)); }
+                b.Encapsulate(b.center + Vector3.down * shutterDrop);
+                return b;
+            }
+        }
 
         /// <summary>Re-checks every door's KILL list (called by the level brain when an enemy dies or a level starts).</summary>
         public static void RecheckKills()

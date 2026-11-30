@@ -14,6 +14,12 @@ Entry format:
 
 ---
 
+## 2026-11-30 (5): Level 1 softlock, a soldier shut in by the lockdown (Claude session)
+**Asked:** "one of the soldier was stuck in the door where it closes when i enter and i can't finish the level if he is in there. Maybe dont make the soldiers go there at all?" (the L1 shutter; seen in a build)
+**Done:** Cause: the maintenance room's only way in is the shutter, and `MK_Enemy_Loop_0/1` spawn in it. `VantageTowerLevels`: `findSealed` (markers behind the shutter never used), `sealedIn` with the lost-enemy safety net (a soldier under or behind the shut shutter is moved, away from the player). `VantageDoor.ShutterOpening`. The spawn dot in the maintenance room removed from the L1 map (Presentation/maps, GDD).
+**Verified:** the build's log and report (seed 99250: 4 of 5 soldiers and the turret killed, level not cleared); offline compile 0 errors. Not run (the user tests).
+**Open:** rebuild; the log should name MK_Enemy_Loop_0 and MK_Enemy_Loop_1 at start.
+
 ## 2026-11-30 (4): Soldiers' real cause, the ending, cleanup, final documentation and SOUNDCREA material (Claude session)
 **Asked:** "finalize the documentation for GDD and other documentations … for soundCrea create something i can show her"; then after a test: an `ArgumentOutOfRangeException` in `AISearch.startSearch`, "the end i dont want to hear the helicopter … the aim is still there stuck … improve the design of the end screen … like end credits … achievements … the enemies still have the same issue"; "remove the play tests now, old performance files and everything that we dont need"; "update the readme file at the end"; "can u stop testing with the batch mode? i will do the tests".
 **Done:**

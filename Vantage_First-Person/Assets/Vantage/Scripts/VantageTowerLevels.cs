@@ -186,6 +186,9 @@ namespace Vantage
         private VantageTag[] markers;
         private System.Random random;
         private readonly Dictionary<VantageTag, Vector3> ground = new Dictionary<VantageTag, Vector3>();
+        private readonly HashSet<string> sealedMarkers = new HashSet<string>();
+        private readonly HashSet<GameObject> sealedOnce = new HashSet<GameObject>();
+        private NavMeshPath sealedPath;
         private const float GroundSearch = 1f, GroundMaxDrop = 0.5f;
 
         private void Awake() => Instance = this;
@@ -224,6 +227,7 @@ namespace Vantage
             gates = FindObjectsByType<VantageFloorGate>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             markers = Tower != null ? Tower.GetComponentsInChildren<VantageTag>(true) : new VantageTag[0];
             arsenal = FindFirstObjectByType<VantageArsenal>();
+            sealedPath = new NavMeshPath();
             findGround();
             var start = Mathf.Clamp(VantageRun.Checkpoint, 0, Levels.Count - 1);
             // A restart on a level whose second wave needs a gun found there (L2: the rifle) starts without it, so the
@@ -350,8 +354,62 @@ namespace Vantage
                 else
                     skipped.Add(m.name);
             }
+            findSealed();
             if (skipped.Count > 0)
                 Debug.Log($"[Vantage] {skipped.Count} enemy spawn markers have no NavMesh on their floor and are not used: {string.Join(", ", skipped)}.");
+        }
+
+        /// <summary>
+        /// The markers behind the lockdown shutter (the maintenance room, whose only way in it is): a soldier there ran at
+        /// the player, was shut in, and the level, which opens the shutter only once everyone is dead, couldn't be finished.
+        /// </summary>
+        private void findSealed()
+        {
+            sealedMarkers.Clear();
+            var shutter = lockdownShutter();
+            if (shutter == null || !entranceOnNavMesh(out var entrance)) return;
+            var gap = shutter.ShutterOpening;
+            gap.Expand(0.4f);
+            foreach (var m in ground.Keys)
+            {
+                if (m.MarkerType != EnemySpawnMarker || !isMarkerOf(m, 0)) continue;
+                if (!NavMesh.CalculatePath(entrance, ground[m], NavMesh.AllAreas, sealedPath)) continue;
+                var corners = sealedPath.corners;
+                for (int i = 1; i < corners.Length; i++)
+                {
+                    var a = corners[i - 1] + Vector3.up * 0.5f;
+                    var b = corners[i] + Vector3.up * 0.5f;
+                    if (!gap.Contains(a) && !gap.Contains(b) && !(gap.IntersectRay(new Ray(a, b - a), out var d) && d <= Vector3.Distance(a, b))) continue;
+                    sealedMarkers.Add(m.name);
+                    break;
+                }
+            }
+            Debug.Log($"[Vantage] Spawn markers behind the lockdown shutter (not used): {(sealedMarkers.Count > 0 ? string.Join(", ", sealedMarkers) : "none")}.");
+        }
+
+        private static VantageDoor lockdownShutter() => VantageAlarm.Instance != null ? VantageDoor.Find(VantageAlarm.Instance.Shutter) : null;
+
+        private static bool entranceOnNavMesh(out Vector3 at)
+        {
+            var intro = VantageIntro.Instance;
+            var found = NavMesh.SamplePosition(intro != null ? intro.EntrancePoint : Vector3.zero, out var hit, 2f, NavMesh.AllAreas);
+            at = hit.position;
+            return intro != null && found;
+        }
+
+        /// <summary>In the lockdown: under the shut shutter, or where no path leads from the entrance.</summary>
+        private bool sealedIn(Vector3 p)
+        {
+            if (Current != 0 || VantageAlarm.Instance == null || !VantageAlarm.Instance.Active) return false;
+            var shutter = lockdownShutter();
+            if (shutter == null || !shutter.ShutterClosed) return false;
+            var gap = shutter.ShutterOpening;
+            gap.Expand(new Vector3(0.6f, 0.6f, 0.6f));
+            if (gap.Contains(p + Vector3.up * 0.5f)) return true;
+            return entranceOnNavMesh(out var entrance)
+                && NavMesh.SamplePosition(p, out var hit, 0.6f, NavMesh.AllAreas)
+                && NavMesh.CalculatePath(entrance, hit.position, NavMesh.AllAreas, sealedPath)
+                && sealedPath.status == NavMeshPathStatus.PathPartial;
         }
 
         private Vector3 standAt(VantageTag m) => ground.TryGetValue(m, out var p) ? p : m.transform.position;
@@ -589,7 +647,7 @@ namespace Vantage
         {
             var index = Levels.IndexOf(level);
             var pool = markers.Where(m => m.MarkerType == type && isMarkerOf(m, index) && ground.ContainsKey(m)
-                                           && !BehindExit.Contains(m.name) && (exclude == null || !exclude.Contains(m))
+                                           && !BehindExit.Contains(m.name) && !sealedMarkers.Contains(m.name) && (exclude == null || !exclude.Contains(m))
                                            && (allow == null || allow(m)))
                                .OrderBy(_ => random.Next()).ToList();
             // Markers that cover the arrival only fill up a level that would otherwise come up short.
@@ -766,17 +824,24 @@ namespace Vantage
             {
                 if (level[i] != Current || !isAlive(i) || special[i] is VantageDrone) continue;
                 var enemy = alive[i].transform;
-                if (levelAt(enemy.position, 0.3f) == Current || LevelAt(enemy.position) == Current) continue;
+                // Shut in by the lockdown: only when it still is at the next check (the NavMesh is carved a moment late).
+                var shutIn = sealedIn(enemy.position);
+                var confirmed = shutIn && !sealedOnce.Add(alive[i]);
+                if (!shutIn) sealedOnce.Remove(alive[i]);
+                if (!confirmed && (levelAt(enemy.position, 0.3f) == Current || LevelAt(enemy.position) == Current)) continue;
                 // Only where the current wave lives (a second-wave marker sits behind its locked door).
                 var lv = Levels[Current];
-                var marker = pick(lv, EnemySpawnMarker, 1, null, m => inWaveOf(lv, m, false) || (!secondWavePending && inWaveOf(lv, m, true))).FirstOrDefault();
+                // The one furthest from the player, so it doesn't appear in front of them.
+                var player = VantageEvents.ActivePlayer();
+                var marker = pick(lv, EnemySpawnMarker, int.MaxValue, null, m => inWaveOf(lv, m, false) || (!secondWavePending && inWaveOf(lv, m, true)))
+                    .OrderByDescending(m => player != null ? (standAt(m) - player.transform.position).sqrMagnitude : 0f).FirstOrDefault();
                 if (marker == null) continue;
                 var lostAt = enemy.position;
                 var position = standAt(marker) + Vector3.up * SoldierSpawnLift;
                 var body = enemy.GetComponent<Rigidbody>();
                 if (body != null) { body.position = position; body.linearVelocity = Vector3.zero; }
                 enemy.position = position;
-                Debug.Log($"[Vantage] {enemy.name} had left its level (at {lostAt:F1}); returned to {marker.name}.");
+                Debug.Log($"[Vantage] {enemy.name} {(confirmed ? "was shut in by the lockdown" : "had left its level")} (at {lostAt:F1}); returned to {marker.name}.");
             }
         }
 
