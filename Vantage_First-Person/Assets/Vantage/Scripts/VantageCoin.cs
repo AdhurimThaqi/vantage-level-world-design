@@ -11,7 +11,7 @@ namespace Vantage
     [RequireComponent(typeof(SphereCollider))]
     public class VantageCoin : MonoBehaviour
     {
-        [Tooltip("Stable name of this coin, e.g. coin_L1_RoomC (kept across the reload after a death).")]
+        [Tooltip("Stable name of this coin, e.g. coin_L1_RoomC (kept across the reload after a death, together with its position).")]
         public string Id;
         public float SpinSpeed = 120f;
         public float BobHeight = 0.06f;
@@ -22,11 +22,13 @@ namespace Vantage
         public static int Total => all.Count;
 
         private Vector3 home;
+        private string key;   // Id and place, so a coin duplicated in the editor counts as its own
 
         private void Awake()
         {
             all.Add(this);
             home = transform.position;
+            key = $"{Id}@{home.x:F1},{home.y:F1},{home.z:F1}";
             GetComponent<SphereCollider>().isTrigger = true;
         }
 
@@ -34,7 +36,7 @@ namespace Vantage
 
         private void Start()
         {
-            if (VantageRun.Coins.Contains(Id)) gameObject.SetActive(false);
+            if (VantageRun.Coins.Contains(key)) gameObject.SetActive(false);
         }
 
         private void Update()
@@ -53,7 +55,7 @@ namespace Vantage
         /// <summary>Collects the coin (walking into it, or the autoplay bot).</summary>
         public void Collect()
         {
-            if (!gameObject.activeSelf || !VantageRun.Coins.Add(Id)) return;
+            if (!gameObject.activeSelf || !VantageRun.Coins.Add(key)) return;
             VantageAudio.Play(VantageSounds.CoinCollect, transform.position, PickupSound);   // empty and no clip: silent
             VantageEvents.RaiseCoinCollected(VantageRun.Coins.Count, Total);
             gameObject.SetActive(false);

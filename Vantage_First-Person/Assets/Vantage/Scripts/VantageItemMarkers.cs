@@ -15,6 +15,8 @@ namespace Vantage
         [Range(0, 1)] public float EdgeBelow = 0.5f;
         public float KitRange = 60f;
         public float GrenadeRange = 14f;
+        [Tooltip("Once the player has thrown one and has none left, the bucket is marked from this far.")]
+        public float EmptyGrenadeRange = 40f;
         [Tooltip("Only things on the player's floor: at most this much higher or lower (metres).")]
         public float SameFloor = 2.5f;
         public float HideWithin = 1.8f;
@@ -72,7 +74,8 @@ namespace Vantage
             update(this.kit, kit != null ? kit.transform : null, KitRange, low);
 
             var crate = VantageGrenadeCrate.Nearest(transform.position, SameFloor);
-            update(grenades, crate != null && VantageRun.Grenades < crate.Count ? crate.transform : null, GrenadeRange, false);
+            update(grenades, crate != null && VantageRun.Grenades < crate.Count ? crate.transform : null,
+                VantageRun.Grenades == 0 && VantageRun.GrenadeTaught ? EmptyGrenadeRange : GrenadeRange, false);
         }
 
         private void update(Marker m, Transform target, float range, bool atEdge)

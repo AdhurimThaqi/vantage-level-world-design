@@ -37,6 +37,8 @@ namespace Vantage
             public float FloorY;
             public int Soldiers;
             public int Drones;
+            [Tooltip("Of each wave's soldiers, this many stay at their place, furthest along the way, and wait for the player (0 on the last level).")]
+            public int Guards = 1;
             [Tooltip("Gun the soldiers carry: \"Pistol\" or \"Rifle\" (matched against the inventory item names).")]
             public string SoldierWeapon = "Rifle";
             public float SoldierDamage = 12f;
@@ -68,7 +70,7 @@ namespace Vantage
             [Tooltip("Optional tower object: a bucket of grenades stands on the NavMesh at its position when the level begins.")]
             public string GrenadeCrateAt = "";
             [Tooltip("The bucket fills the player up to this many grenades.")]
-            public int GrenadeCount = 3;
+            public int GrenadeCount = 6;
         }
 
         public static VantageTowerLevels Instance { get; private set; }
@@ -228,6 +230,7 @@ namespace Vantage
             markers = Tower != null ? Tower.GetComponentsInChildren<VantageTag>(true) : new VantageTag[0];
             arsenal = FindFirstObjectByType<VantageArsenal>();
             sealedPath = new NavMeshPath();
+            if (GetComponent<VantageFloorGuide>() == null) gameObject.AddComponent<VantageFloorGuide>();
             findGround();
             var start = Mathf.Clamp(VantageRun.Checkpoint, 0, Levels.Count - 1);
             // A restart on a level whose second wave needs a gun found there (L2: the rifle) starts without it, so the
@@ -453,8 +456,12 @@ namespace Vantage
             var level = Levels[index];
             Func<VantageTag, bool> inWave = m => inWaveOf(level, m, second);
             var spawns = pick(level, EnemySpawnMarker, soldiers, null, inWave);
+            // Guards (2026-11-30): the ones furthest from where the player comes in, never a patrol.
+            var guards = index == Levels.Count - 1 ? new HashSet<VantageTag>()
+                : new HashSet<VantageTag>(spawns.Where(m => !m.Has("patrol")).OrderByDescending(m => wayTo(index, standAt(m))).Take(Mathf.Min(level.Guards, spawns.Count - 1)));
             foreach (var m in spawns)
-                spawnSoldier(index, m);
+                spawnSoldier(index, m, guards.Contains(m));
+            if (guards.Count > 0) Debug.Log($"[Vantage] {level.Name}: {string.Join(", ", guards.Select(m => m.name))} stays on guard.");
 
             foreach (var m in markers.Where(m => m.MarkerType == TurretMarker && isMarkerOf(m, index) && inWave(m)))
                 spawnSpecial(index, TurretPrefab, m.transform.position + Vector3.up * 0.2f, m.transform.rotation, m.name);
@@ -709,7 +716,20 @@ namespace Vantage
         }
         private float measuredEyeHeight;
 
-        private void spawnSoldier(int index, VantageTag at)
+        /// <summary>Walking distance from the level's arrival (a place behind a locked door counts as far).</summary>
+        private float wayTo(int index, Vector3 to)
+        {
+            var arrival = Levels[index].Arrival;
+            if (arrival == null || !NavMesh.SamplePosition(arrival.position, out var from, 4f, NavMesh.AllAreas)
+                || !NavMesh.CalculatePath(from.position, to, NavMesh.AllAreas, sealedPath))
+                return arrival != null ? Vector3.Distance(arrival.position, to) : 0f;
+            var length = sealedPath.status == NavMeshPathStatus.PathComplete ? 0f : 100f;
+            var corners = sealedPath.corners;
+            for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+            return length;
+        }
+
+        private void spawnSoldier(int index, VantageTag at, bool guard)
         {
             if (SoldierPrefab == null) return;
             var level = Levels[index];
@@ -740,6 +760,7 @@ namespace Vantage
                 go.AddComponent<VantageKillReporter>().EnemyName = "Soldier";
             var aggression = go.GetComponent<VantageEnemyAggression>();
             if (aggression == null) aggression = go.AddComponent<VantageEnemyAggression>();
+            if (guard) aggression.Post = standAt(at);
             var route = at.Get("patrol");
             if (!string.IsNullOrEmpty(route))
             {

@@ -54,6 +54,7 @@ namespace Vantage.EditorTools
             { VantageSounds.AlarmSiren, "L1 alarm siren loop" },
             { VantageSounds.ShutterSlam, "The maintenance shutter slamming down (alarm)" },
             { VantageSounds.ShutterRoll, "A shutter or a locked door opening (maintenance shutter, robot room, SE room, L3 exit, the L2 Office)" },
+            { VantageSounds.DoorOpen, "An ordinary door swinging open as someone comes near (all floors)" },
             { VantageSounds.GateOpen, "The L2 stairwell gate rolling up (key in, floor clear); the gate rises as long as the sound lasts" },
             { VantageSounds.KeyPickup, "Picking up the key (L2)" },
             { VantageSounds.KeySlotTurn, "The key turning in the slot (L2)" },

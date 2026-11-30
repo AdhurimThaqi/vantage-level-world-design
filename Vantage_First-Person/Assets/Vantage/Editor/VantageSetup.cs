@@ -68,6 +68,16 @@ namespace Vantage.EditorTools
 
         #region Level content
 
+        /// <summary>After moving or adding props by hand: the NavMesh and the occlusion culling follow, nothing else changes.</summary>
+        [MenuItem("Vantage/After Moving Things (NavMesh and Occlusion)", priority = 2)]
+        public static void AfterMovingThings()
+        {
+            BakeNavMesh();
+            VantageEditorUtil.BakeOcclusion();
+            EditorSceneManager.SaveOpenScenes();
+            Debug.Log("[Vantage] NavMesh and occlusion culling baked for the layout as it is; scene saved.");
+        }
+
         [MenuItem("Vantage/Bake NavMesh For Enemies", priority = 3)]
         public static void BakeNavMesh()
         {

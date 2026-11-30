@@ -75,6 +75,8 @@ namespace Vantage.EditorTools
         [MenuItem("Vantage/Tower/Set Up Tower (levels, doors, enemies)", priority = 80)]
         public static void SetupFromMenu()
         {
+            // Covers, coins and the like are rebuilt: what was placed by hand there would be lost (2026-11-30).
+            if (!EditorUtility.DisplayDialog("Set Up Tower", "This rebuilds covers, coins, pickups and spawns. Covers and coins you moved or added by hand are lost. After only moving things, use Vantage > After Moving Things instead.", "Rebuild", "Cancel")) return;
             Setup();
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         }
@@ -1538,7 +1540,7 @@ namespace Vantage.EditorTools
 
             levels.Levels = new List<VantageTowerLevels.Level>
             {
-                new VantageTowerLevels.Level { Name = "Ground floor", Prefix = "MK_", FloorY = h[0], Soldiers = 5, Drones = 0, SoldierWeapon = "Pistol",
+                new VantageTowerLevels.Level { Name = "Ground floor", Prefix = "MK_", FloorY = h[0], Soldiers = 6, Drones = 0, SoldierWeapon = "Pistol",
                     SoldierDamage = 6f, SoldierHealth = 0.8f, ClearedMessage = "LOCKDOWN LIFTED  ·  STAIRS OPEN",
                     Arrival = arrival("Arrival Ground floor", start, startLook) },
                 // Two waves (2026-11-25, the professor's suggestion): the Armory and the west hall first (no turret or drone
@@ -1554,7 +1556,7 @@ namespace Vantage.EditorTools
                 new VantageTowerLevels.Level { Name = "Destroyed floor", Prefix = "L3_", FloorY = h[2], Soldiers = 5, Drones = 0,
                     SoldierDamage = 8f, SoldierHealth = 1.15f, ClearedMessage = "THE WAY TO THE HELIPAD IS OPEN", HeavyAt = "TRIGGER_L3_OpenArea_Enter",
                     // Grenades are found here, in the robot room on the way to the breach (2026-11-25).
-                    GrenadeCrateAt = "L3_MK_EnemyRobot_Heavy", GrenadeCount = 3,
+                    GrenadeCrateAt = "L3_MK_EnemyRobot_Heavy", GrenadeCount = 6,
                     Arrival = topOf("Arrival Destroyed floor", "LVL2") },
                 new VantageTowerLevels.Level { Name = "Helipad", Prefix = "FINAL_", FloorY = h[3], Soldiers = 2, Drones = 0,
                     SoldierDamage = 8f, SoldierHealth = 1.25f, ClearedMessage = "REACH THE HELIPAD",

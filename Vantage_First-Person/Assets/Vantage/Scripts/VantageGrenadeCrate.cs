@@ -6,16 +6,17 @@ namespace Vantage
     /// <summary>
     /// A bucket of grenades (2026-11-25): walking into it fills the player up to Count grenades and starts the grenade
     /// how-to (VantageGrenades). Spawned by VantageTowerLevels when its level begins (L3: in the robot room, on the way
-    /// to the breach, right before the patrols behind the rubble). It stays when the player already carries that many.
+    /// to the breach, right before the patrols behind the rubble). It never runs out: come back for more (2026-11-30).
     /// The look is built here: a dented metal bucket with the template's own grenade models heaped in it, under a warm
     /// light so it reads in the dark room.
     /// </summary>
     public class VantageGrenadeCrate : MonoBehaviour
     {
-        public int Count = 3;
+        public int Count = 6;
         public string Message = "GRENADES";
 
         private Material metal, rim;
+        private float nextTake;
 
         private static readonly System.Collections.Generic.List<VantageGrenadeCrate> All = new System.Collections.Generic.List<VantageGrenadeCrate>();
         private void OnEnable() => All.Add(this);
@@ -147,10 +148,10 @@ namespace Vantage
         {
             var player = VantageEvents.ActivePlayer();
             if (player == null || other.GetComponentInParent<BaseActor>() != player || !player.IsAlive) return;
-            if (!VantageGrenades.FillTo(Count)) return;
+            if (Time.time < nextTake || !VantageGrenades.FillTo(Count)) return;
+            nextTake = Time.time + 1f;
             VantageAudio.Play(VantageSounds.PickupWeapon, transform.position);
-            VantageEvents.RaiseMessage($"{Message} x{Count}");
-            gameObject.SetActive(false);
+            VantageEvents.RaiseMessage($"{Message} x{Count}  ·  COME BACK FOR MORE");
         }
 
         private void OnDestroy()

@@ -240,7 +240,7 @@ MonoBehaviour:
   - Name: DRONE_Hum
     Clips:
     - {fileID: 8300000, guid: 0667034c896caea4c95b683f7a485313, type: 3}
-    Volume: 0
+    Volume: 0.02
     Pitch: {x: 0.95, y: 1.05}
     Spatial: 1
     MinDistance: 1.5
@@ -370,7 +370,7 @@ MonoBehaviour:
   - Name: GUIDE_Stairs
     Clips:
     - {fileID: 8300000, guid: 0d013d965119823439604fe29e96d4b0, type: 3}
-    Volume: 1
+    Volume: 0.5
     Pitch: {x: 1, y: 1}
     Spatial: 1
     MinDistance: 2
@@ -609,6 +609,17 @@ MonoBehaviour:
     Spatial: 1
     MinDistance: 3
     MaxDistance: 35
+    Loop: 0
+    Group: SFX
+  - Name: DOOR_Open
+    Clips:
+    - {fileID: 8300000, guid: a4da9751e45e4165b7e6231c4799e98b, type: 3}
+    - {fileID: 8300000, guid: 8483aca94b1143c79d24e154009213b4, type: 3}
+    Volume: 1
+    Pitch: {x: 0.95, y: 1.05}
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 18
     Loop: 0
     Group: SFX
   - Name: VO_Guide_Start

@@ -14,6 +14,15 @@ Entry format:
 
 ---
 
+## 2026-11-30 (6): The professor's playtest (Claude session)
+**Asked:** "I added a coin in a open area to reward the player … add some more … where there are no enemies but its open space. I updated lvl design creating like a path when u enter 2nd lvl the players secures left side first than by hiding goes to the rifle area. U can add some scratch marks or guide in the game not HUD in floor … Make one enemy stay in some area not all pushing … in first lvl … there is still space for another soldier … add door sounds when the door opens make sure the door is visible … grenades add the option to go back and grab much more"
+**Done:**
+- Found: the user's coin was only the coin model, a child of the spinning `Coin coin_L1_NorthWest` (not collectable, would circle 13 m away). Removed there, made a real coin at the same spot; 4 more (outside north, under the helipad, L1 maintenance, L2 behind the stairs). `VantageCoin` counts by id and place.
+- `VantageFloorGuide` (new), guards (`Level.Guards`, `VantageEnemyAggression.Post`), L1 6 soldiers, swinging visible doors (`VantageDoor`), `DOOR_Open` (two cuts from the user's KEYSLOT_Turn and GATE_Open), bucket 6 grenades and refillable (it switched itself off after one pickup).
+- Scene and bank edited as text (Unity closed, user's copy kept in the session scratch folder; references checked: no dangling ids). Menu Vantage → After Moving Things.
+**Verified:** offline compile 0 errors. Not run, nothing seen: no batch mode at the user's request.
+**Open:** the user runs After Moving Things (NavMesh and occlusion are older than the moved crates) and plays: each door's closed pose and swing, the marks' look and route, the guards, coins reachable, grenades. README/GDD/L2 map after that test.
+
 ## 2026-11-30 (5): Level 1 softlock, a soldier shut in by the lockdown (Claude session)
 **Asked:** "one of the soldier was stuck in the door where it closes when i enter and i can't finish the level if he is in there. Maybe dont make the soldiers go there at all?" (the L1 shutter; seen in a build)
 **Done:** Cause: the maintenance room's only way in is the shutter, and `MK_Enemy_Loop_0/1` spawn in it. `VantageTowerLevels`: `findSealed` (markers behind the shutter never used), `sealedIn` with the lost-enemy safety net (a soldier under or behind the shut shutter is moved, away from the player). `VantageDoor.ShutterOpening`. The spawn dot in the maintenance room removed from the L1 map (Presentation/maps, GDD).

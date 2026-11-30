@@ -58,6 +58,9 @@ namespace Vantage
         private bool engaged, sensesOn = true;
         private float nextThink;
         private float lastOrder = -10f;
+        /// <summary>Guards this place (2026-11-30): never hunts, waits for the player to come; fights what it sees.</summary>
+        public Vector3? Post;
+        private const float PostReach = 1.5f;
 
         // Attack turns, shared by every level soldier in the scene.
         private static readonly List<VantageEnemyAggression> Turns = new List<VantageEnemyAggression>();
@@ -167,6 +170,8 @@ namespace Vantage
             else if (Time.time - lastSawPlayer > LostSightRelease) { releaseTurn(); setWaiting(false); }
             if (sees)
                 attack(player);
+            else if (Post.HasValue)
+                guard();
             // A soldier that has fought comes after a player it lost (2026-11-30): the template's own search walked it around
             // the covers instead, so soldiers didn't really fight.
             else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || levels.Hunting || (engaged && Time.time - lastSawPlayer > ChaseAfter)))
@@ -176,6 +181,23 @@ namespace Vantage
             // The player is gone (another floor): hold here instead of the template's search (2026-11-30).
             else if ((brain.State == FighterState.search || brain.State == FighterState.investigate) && Time.time - lastSawPlayer > ChaseAfter)
                 brain.SetIdleAlertedState();
+        }
+
+        /// <summary>Back to its place once it lost the player, and waits there (instead of the template's search).</summary>
+        private void guard()
+        {
+            if (Time.time - lastSawPlayer < ChaseAfter) return;
+            var to = Post.Value - transform.position;
+            to.y = 0;
+            if (to.sqrMagnitude > PostReach * PostReach)
+            {
+                if (!standingStill() && Time.time - lastOrder < ReorderInterval) return;
+                if (brain.State != FighterState.idleButAlerted && brain.State != FighterState.process) brain.SetIdleAlertedState();
+                order("ToWalkTo", onNavMesh(Post.Value));
+                return;
+            }
+            ordered = false;
+            if (brain.State == FighterState.search || brain.State == FighterState.investigate) brain.SetIdleAlertedState();
         }
 
         /// <summary>Walks the route back and forth; the next point is ordered on arrival or every few seconds.</summary>
