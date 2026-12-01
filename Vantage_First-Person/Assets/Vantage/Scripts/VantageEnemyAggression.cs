@@ -58,7 +58,7 @@ namespace Vantage
         private bool engaged, sensesOn = true;
         private float nextThink;
         private float lastOrder = -10f;
-        /// <summary>Guards this place (2026-11-30): never hunts, waits for the player to come; fights what it sees.</summary>
+        /// <summary>Guards this place (2026-11-30): never hunts, waits for the player to come; fights what it sees from there.</summary>
         public Vector3? Post;
         private const float PostReach = 1.5f;
 
@@ -168,10 +168,10 @@ namespace Vantage
             var sees = canSee(player);
             if (sees) lastSawPlayer = Time.time;
             else if (Time.time - lastSawPlayer > LostSightRelease) { releaseTurn(); setWaiting(false); }
-            if (sees)
+            if (Post.HasValue)
+                guard(sees ? player : null);
+            else if (sees)
                 attack(player);
-            else if (Post.HasValue)
-                guard();
             // A soldier that has fought comes after a player it lost (2026-11-30): the template's own search walked it around
             // the covers instead, so soldiers didn't really fight.
             else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || levels.Hunting || (engaged && Time.time - lastSawPlayer > ChaseAfter)))
@@ -183,21 +183,38 @@ namespace Vantage
                 brain.SetIdleAlertedState();
         }
 
-        /// <summary>Back to its place once it lost the player, and waits there (instead of the template's search).</summary>
-        private void guard()
+        /// <summary>
+        /// Holds its place (2026-12-01, the user: too many pushed): fires at what it sees from there. In the template's
+        /// other fight states it assaults and circles, so it came after the player as soon as it saw them, or when a
+        /// friend did; "maintain position" ignores both.
+        /// </summary>
+        private void guard(BaseActor seen)
         {
-            if (Time.time - lastSawPlayer < ChaseAfter) return;
-            var to = Post.Value - transform.position;
-            to.y = 0;
-            if (to.sqrMagnitude > PostReach * PostReach)
+            if (seen != null)
             {
-                if (!standingStill() && Time.time - lastOrder < ReorderInterval) return;
-                if (brain.State != FighterState.idleButAlerted && brain.State != FighterState.process) brain.SetIdleAlertedState();
-                order("ToWalkTo", onNavMesh(Post.Value));
-                return;
+                updateTurn();
+                if (brain.Threat != seen || !brain.CanSeeTheThreat)
+                {
+                    if (!engaged) wake();
+                    brain.ToAttack(seen);   // leaves the hold: taken up again below
+                }
             }
-            ordered = false;
-            if (brain.State == FighterState.search || brain.State == FighterState.investigate) brain.SetIdleAlertedState();
+            var state = brain.State;
+            if (state == FighterState.maintainPosition)
+            {
+                brain.Message("ToStopCrouching");   // the template crouches there
+                var to = Post.Value - transform.position;
+                to.y = 0;
+                if (to.sqrMagnitude > PostReach * PostReach && Time.time - lastOrder > ReorderInterval) hold();
+            }
+            else if (state != FighterState.none && state != FighterState.idle && state != FighterState.idleButAlerted || seen != null)
+                hold();
+        }
+
+        private void hold()
+        {
+            lastOrder = Time.time;
+            brain.ToHoldPosition(onNavMesh(Post.Value));
         }
 
         /// <summary>Walks the route back and forth; the next point is ordered on arrival or every few seconds.</summary>

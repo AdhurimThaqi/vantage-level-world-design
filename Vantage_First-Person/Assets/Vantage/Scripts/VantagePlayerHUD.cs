@@ -282,7 +282,7 @@ namespace Vantage
                      : alarm ? "LOCKDOWN  ·  CLEAR THE FLOOR"
                      : levels != null && levels.BossSpawned && !levels.BossDead ? "DESTROY THE MACHINE"
                      : levels != null && levels.AwaitingHelipad ? "REACH THE HELIPAD"
-                     : levels != null && levels.Hunting ? "THE LAST HOSTILES ARE COMING FOR YOU"
+                     : levels != null && levels.Hunting ? levels.OnlyGuardsLeft ? "THE LAST HOSTILES HOLD THEIR POSTS" : "THE LAST HOSTILES ARE COMING FOR YOU"
                      : "";
             if (!ReferenceEquals(hint, shownHint))
             {

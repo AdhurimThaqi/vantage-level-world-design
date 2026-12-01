@@ -1540,7 +1540,7 @@ namespace Vantage.EditorTools
 
             levels.Levels = new List<VantageTowerLevels.Level>
             {
-                new VantageTowerLevels.Level { Name = "Ground floor", Prefix = "MK_", FloorY = h[0], Soldiers = 6, Drones = 0, SoldierWeapon = "Pistol",
+                new VantageTowerLevels.Level { Name = "Ground floor", Prefix = "MK_", FloorY = h[0], Soldiers = 6, Guards = 4, Drones = 0, SoldierWeapon = "Pistol",
                     SoldierDamage = 6f, SoldierHealth = 0.8f, ClearedMessage = "LOCKDOWN LIFTED  ·  STAIRS OPEN",
                     Arrival = arrival("Arrival Ground floor", start, startLook) },
                 // Two waves (2026-11-25, the professor's suggestion): the Armory and the west hall first (no turret or drone

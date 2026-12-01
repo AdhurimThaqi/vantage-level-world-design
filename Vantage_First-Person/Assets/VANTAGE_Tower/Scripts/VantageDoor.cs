@@ -207,7 +207,7 @@ namespace Vantage
         }
 
         // VANTAGE change (2026-12-01): an ordinary door that is open has no leaf (the user: the leaves take up space); one
-        // that is locked is visible and shut, and swings open with a sound when it unlocks. Some leaves are
+        // that is locked is visible and shut, and swings open with a sound when it unlocks, and is gone then. Some leaves are
         // modelled standing open (L2 Office ~70 degrees), so the closed pose is found: from the hinge (the pivot), the gap
         // is the axis direction where the wall comes back about one leaf length away. A leaf whose pivot is in its middle
         // is modelled closed and turns about one edge.
@@ -277,7 +277,6 @@ namespace Vantage
             if (Mathf.Abs(modelled) > 12f)
             {
                 swingSide = Mathf.Sign(modelled);
-                if (Mathf.Abs(modelled) > 40f) swingAngle = Mathf.Abs(modelled);   // as wide as it is modelled
             }
             else
             {
@@ -373,6 +372,8 @@ namespace Vantage
                 {
                     swingT = Mathf.MoveTowards(swingT, swingTarget, Time.deltaTime / SwingTime);
                     applySwing();
+                    // Swung open: gone, like the doorways that are open from the start.
+                    if (swingT >= 1f) foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 }
                 return;
             }

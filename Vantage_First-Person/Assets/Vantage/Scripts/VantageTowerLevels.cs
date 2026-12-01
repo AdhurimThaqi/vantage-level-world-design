@@ -165,6 +165,23 @@ namespace Vantage
                 return remaining;
             }
         }
+        /// <summary>Only guards are left on this level (they wait at their posts instead of hunting).</summary>
+        public bool OnlyGuardsLeft
+        {
+            get
+            {
+                var any = false;
+                for (int i = 0; i < alive.Count; i++)
+                {
+                    if (level[i] != Current || !isAlive(i)) continue;
+                    var holds = aggression[i] != null ? aggression[i].Post.HasValue : special[i] is VantageDrone machine && !machine.Mobile;   // a turret stays too
+                    if (!holds) return false;
+                    any = true;
+                }
+                return any;
+            }
+        }
+
         /// <summary>Every enemy spawned so far (dead ones included).</summary>
         public IReadOnlyList<GameObject> Enemies => alive;
 
@@ -458,7 +475,7 @@ namespace Vantage
             var level = Levels[index];
             Func<VantageTag, bool> inWave = m => inWaveOf(level, m, second);
             var spawns = pick(level, EnemySpawnMarker, soldiers, null, inWave);
-            // Guards (2026-11-30): the ones furthest from where the player comes in, never a patrol.
+            // Guards (2026-11-30): the ones furthest from where the player comes in, never a patrol. The others push.
             var guards = index == Levels.Count - 1 ? new HashSet<VantageTag>()
                 : new HashSet<VantageTag>(spawns.Where(m => !m.Has("patrol")).OrderByDescending(m => wayTo(index, standAt(m))).Take(Mathf.Min(level.Guards, spawns.Count - 1)));
             foreach (var m in spawns)

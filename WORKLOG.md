@@ -14,6 +14,16 @@ Entry format:
 
 ---
 
+## 2026-12-01 (4): Level 1 pushing, Office door, coins inside (Claude session)
+**Asked:** "Still in first level all the enemies push me or at least 4 of them. The door of the office room … is still there … half opened so … just disappear it … the coins need to be inside the tower only … add maybe a coin to the 3rd floor at the entrance where the stairs are on the right side … maybe remove the other stuff that we dont need"
+**Done:**
+- L1 `Guards` 1 -> 4 (scene and Setup). Guards really hold: they used the template's attack, which assaults and circles; now `ToHoldPosition` (`VantageEnemyAggression.guard`). HUD line for "only guards left".
+- `VantageDoor`: an unlocked door swings open (always 95 degrees) and is gone.
+- Scene (as text, Unity closed, copy in scratch): `coin_Outside_North` -> `coin_L3_Barracks` (2.9, 13.16, -64.9), `coin_Outside_UnderHelipad` -> `coin_L3_SERoom` (5.5, 13.16, -77.8). Still 10. "The other stuff" read as the outside coins; no props deleted.
+- Editor.log 10:54: all `Tower repairs` found their pieces, no warnings; no `Fire guard` lines.
+**Verified:** offline compile 0 errors; scene objects checked. Not played.
+**Open:** play L1 (two come, four wait), the Office door, the new coins. Ask which other things to remove.
+
 ## 2026-12-01 (3): Third floor walking, open doorways, floating pieces, key, grenade scene (Claude session)
 **Asked:** "third-floor.jpg - in there the player kinda has problems walking … remove them all [doors] as they were … Do you think its a good idea to have a tutorial scene for the grenades"; "make sure there is a path for the player … some metal thing … looks like they're floating fix that too"; "i did some changes cause they looked AI generated" (kept); "the key … floats inside the table"
 **Done:**
