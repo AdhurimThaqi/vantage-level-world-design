@@ -13,7 +13,7 @@ namespace Vantage
     // second instead of looking the player up every frame; KILL lists are re-checked on kills (RecheckKills) instead
     // of polling; Unlock() can wait for a level to be cleared (ClearLevel); ForceOpen() for checkpoint restores;
     // the carving NavMeshObstacle (added by Vantage Setup) follows the locked/closed state; ordinary doors are open
-    // doors (Doorway, set by Vantage Setup) swing open when someone comes near, or once unlocked, and stay open.
+    // doors (Doorway, set by Vantage Setup) are open doorways without a leaf; locked ones are shut and swing open once unlocked.
     public class VantageDoor : MonoBehaviour
     {
         static readonly Dictionary<string, VantageDoor> registry = new Dictionary<string, VantageDoor>();
@@ -38,7 +38,7 @@ namespace Vantage
         public float openSpeed = 4f;
         [Tooltip("VANTAGE: Unlock() waits until this level (VantageTowerLevels index) is cleared; -1 = no wait.")]
         public int ClearLevel = -1;
-        [Tooltip("VANTAGE: an ordinary door: its leaf swings open when someone comes near (or once unlocked) and stays open. Off for the shutter and gates.")]
+        [Tooltip("VANTAGE: an ordinary door: no leaf while it is open from the start; shut while locked, it swings open when unlocked. Off for the shutter and gates.")]
         public bool Doorway;
         [Tooltip("VANTAGE change (2026-11-25): an open doorway that keeps its leaf where the model has it (standing open), instead of hiding it. The tower's front doors.")]
         public bool KeepLeaf;
@@ -118,7 +118,7 @@ namespace Vantage
                 if (g) oneWayRef = g.transform;
             }
             started = true;
-            if (Doorway && type != DoorType.Shutter) setDoorway(forcedOpen || KeepLeaf && !locked, true);
+            if (Doorway && type != DoorType.Shutter) setDoorway(forcedOpen || !locked, true);
             updateObstacle();
         }
 
@@ -138,9 +138,9 @@ namespace Vantage
             if (type == DoorType.Shutter) OpenShutter();
             else if (Doorway && started)
             {
-                // VANTAGE change (2026-11-25): a locked gate opening is heard (the user's gate take); doorways that
-                // stand open from the start or are opened by a checkpoint (ForceOpen) stay silent.
-                if (!doorwayOpen) VantageAudio.Play(VantageSounds.ShutterRoll, transform.position);
+                // VANTAGE change: a locked door opening is heard; doors that stand open from the start or are opened
+                // by a checkpoint (ForceOpen) stay silent.
+                if (!doorwayOpen) VantageAudio.Play(VantageSounds.DoorOpen, DoorwayCentre + Vector3.up * 1.1f);
                 setDoorway(true);
             }
             updateObstacle();
@@ -206,12 +206,13 @@ namespace Vantage
             updateObstacle();
         }
 
-        // VANTAGE change (2026-11-30): an ordinary door is a visible leaf that swings open, with a sound, when someone
-        // comes near, and then stays open (before, the leaf was hidden and the doorway always open). Some leaves are
+        // VANTAGE change (2026-12-01): an ordinary door that is open has no leaf (the user: the leaves take up space); one
+        // that is locked is visible and shut, and swings open with a sound when it unlocks. Some leaves are
         // modelled standing open (L2 Office ~70 degrees), so the closed pose is found: from the hinge (the pivot), the gap
         // is the axis direction where the wall comes back about one leaf length away. A leaf whose pivot is in its middle
         // is modelled closed and turns about one edge.
-        const float SwingAngle = 95f, SwingTime = 0.7f;
+        const float SwingTime = 0.7f;
+        float swingAngle = 95f;
         bool swingReady, swings, forcedOpen;
         float swingT, swingTarget, swingSide = 1f, leafLength;
         Vector3 hinge, closedAt, closedDir;
@@ -221,6 +222,12 @@ namespace Vantage
         public Vector3 DoorwayCentre
         {
             get { prepareSwing(); return swings ? hinge + closedDir * (leafLength * 0.5f) : transform.position; }
+        }
+
+        /// <summary>Across the doorway (one of the two ways).</summary>
+        public Vector3 DoorwayNormal
+        {
+            get { prepareSwing(); return swings ? Vector3.Cross(Vector3.up, closedDir) : doorNormal; }
         }
 
         void prepareSwing()
@@ -267,7 +274,11 @@ namespace Vantage
             closedAt = hinge + Quaternion.FromToRotation(leafDir, closedDir) * (transform.position - hinge);
             // Opens to the side it is modelled open, else where there is more room.
             var modelled = Vector3.SignedAngle(closedDir, leafDir, Vector3.up);
-            if (Mathf.Abs(modelled) > 12f) swingSide = Mathf.Sign(modelled);
+            if (Mathf.Abs(modelled) > 12f)
+            {
+                swingSide = Mathf.Sign(modelled);
+                if (Mathf.Abs(modelled) > 40f) swingAngle = Mathf.Abs(modelled);   // as wide as it is modelled
+            }
             else
             {
                 float room(float side)
@@ -285,7 +296,7 @@ namespace Vantage
         void applySwing()
         {
             if (!swings) return;
-            var turn = Quaternion.AngleAxis(swingSide * SwingAngle * Mathf.SmoothStep(0f, 1f, swingT), Vector3.up);
+            var turn = Quaternion.AngleAxis(swingSide * swingAngle * Mathf.SmoothStep(0f, 1f, swingT), Vector3.up);
             transform.SetPositionAndRotation(hinge + turn * (closedAt - hinge), turn * closedRot);
         }
 
@@ -299,7 +310,7 @@ namespace Vantage
             locked = false;
             if (Doorway)
             {
-                VantageAudio.Play(VantageSounds.ShutterRoll, transform.position);
+                VantageAudio.Play(VantageSounds.DoorOpen, DoorwayCentre + Vector3.up * 1.1f);
                 setDoorway(true);
             }
             updateObstacle();
@@ -363,15 +374,6 @@ namespace Vantage
                     swingT = Mathf.MoveTowards(swingT, swingTarget, Time.deltaTime / SwingTime);
                     applySwing();
                 }
-                if (!doorwayOpen && !locked && !pendingUnlock && Time.time >= nextSense)
-                {
-                    nextSense = Time.time + SenseInterval;
-                    if (someoneNear())
-                    {
-                        VantageAudio.Play(VantageSounds.DoorOpen, DoorwayCentre + Vector3.up * 1.1f);
-                        setDoorway(true);
-                    }
-                }
                 return;
             }
 
@@ -401,6 +403,8 @@ namespace Vantage
             prepareSwing();
             swingTarget = open ? 1f : 0f;
             if (instant) { swingT = swingTarget; applySwing(); }
+            // Open from the start (or opened by a checkpoint): no leaf at all, the doorway is free.
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = !(open && instant);
             foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = !open;
         }
 
@@ -415,12 +419,6 @@ namespace Vantage
                 if (actor == null || !actor.IsAlive || !actor.isActiveAndEnabled) continue;
                 Vector3 d = actor.transform.position - closedPos;
                 if (new Vector2(d.x, d.z).sqrMagnitude > openRadius * openRadius || Mathf.Abs(d.y) > 2.5f) continue;
-                // A soldier guarding beside a door leaves it shut; one on the move opens it.
-                if (Doorway && actor != player)
-                {
-                    var mover = actor.GetComponent<CoverShooter.CharacterMotor>();
-                    if (mover != null && !mover.IsMoving) continue;
-                }
                 if (actor == player && type == DoorType.OneWay && oneWayRef && !openedFromAllowedSide)
                 {
                     Vector3 toRef = oneWayRef.position - closedPos;

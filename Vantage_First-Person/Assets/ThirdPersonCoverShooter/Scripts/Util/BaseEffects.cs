@@ -100,6 +100,7 @@ namespace CoverShooter
 
         protected void Disable(GameObject prefab)
         {
+            if (prefab == null) return;   // VANTAGE change (2026-12-01): an empty effect slot threw on every scene reload
             InstanceStorage storage;
             if (!instanceMap.TryGetValue(prefab, out storage))
                 return;

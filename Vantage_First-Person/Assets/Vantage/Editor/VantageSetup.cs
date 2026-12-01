@@ -72,8 +72,10 @@ namespace Vantage.EditorTools
         [MenuItem("Vantage/After Moving Things (NavMesh and Occlusion)", priority = 2)]
         public static void AfterMovingThings()
         {
+            VantageTowerRepairs.Apply();
             BakeNavMesh();
             VantageEditorUtil.BakeOcclusion();
+            VantageBakeCheck.Remember();
             EditorSceneManager.SaveOpenScenes();
             Debug.Log("[Vantage] NavMesh and occlusion culling baked for the layout as it is; scene saved.");
         }

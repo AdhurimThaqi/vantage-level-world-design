@@ -8,8 +8,8 @@ namespace Vantage
     /// <summary>
     /// Scratches in the floor along the way on (2026-11-30, the professor's feedback: guide the player in the world, not
     /// on the HUD): drag marks with scratched arrowheads, built at scene start along NavMesh paths between objects of the
-    /// tower (by their Blender names), so they follow the layout when a prop moves. On level 2 they go from the stairs to
-    /// the left, from crate to crate on the side away from the enemies, to the rifle; the way to the key shows once the
+    /// tower (by their Blender names), so they follow the layout when a prop moves. Only on level 2 (2026-12-01): they go from the stairs to
+    /// the left, from barrier to barrier to crate on the side away from the enemies, to the rifle; the way to the key shows once the
     /// second wave starts. Added by VantageTowerLevels. Opaque thin strips a few millimetres above the floor.
     /// </summary>
     public class VantageFloorGuide : MonoBehaviour
@@ -24,10 +24,8 @@ namespace Vantage
 
         private readonly List<Route> routes = new List<Route>
         {
-            new Route { Level = 0, Points = new[] { "TRIGGER_Alarm_ShutterClose", "DOOR_Corridor_East_RoomA", "DOOR_RoomA_RoomB", "DOOR_RoomB_RoomC", "DOOR_SecurityOffice_WestWing_LOCKED", "MK_Enemy_Hallway_0" } },
-            new Route { Level = 1, Points = new[] { "MK_Exit_Stairs_To_Level2", "L2_PROP_Crate_H4", "L2_PROP_Crate_H2", "L2_PROP_Crate_H1", "L2_DOOR_Armory", "L2_PICKUP_Gun" } },
+            new Route { Level = 1, Points = new[] { "MK_Exit_Stairs_To_Level2", "L2_PROP_Barrier_H1", "L2_PROP_Barrier_H2", "L2_PROP_Crate_H2", "L2_PROP_Crate_H1", "L2_DOOR_Armory", "L2_PICKUP_Gun" } },
             new Route { Level = 1, AfterSecondWave = true, Points = new[] { "L2_DOOR_Armory", "L2_DOOR_Office", "L2_PICKUP_Key" } },
-            new Route { Level = 2, Points = new[] { "L2_MK_Exit_Stairs_To_Level3", "L3_DOOR_Barracks_To_Comms", "L3_DOOR_Comms_To_Hall", "L3_DOOR_RobotRoom_LOCKED" } },
         };
 
         private const float Lift = 0.006f, Step = 0.2f, MarkLength = 1.7f, Gap = 1.1f, StopShort = 1.4f, HideBeside = 0.7f;

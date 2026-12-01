@@ -300,7 +300,7 @@ MonoBehaviour:
   - Name: MUS_Explore
     Clips:
     - {fileID: 8300000, guid: 3e072cd6a7389084d97d38e721f25583, type: 3}
-    Volume: 0.03
+    Volume: 0.05
     Pitch: {x: 1, y: 1}
     Spatial: 0
     MinDistance: 1
@@ -530,7 +530,7 @@ MonoBehaviour:
   - Name: MUS_BossFight
     Clips:
     - {fileID: 8300000, guid: 942e6eee5861db744ae047b79da1c09b, type: 3}
-    Volume: 0.24
+    Volume: 0.249
     Pitch: {x: 1, y: 1}
     Spatial: 0
     MinDistance: 1
@@ -619,7 +619,7 @@ MonoBehaviour:
     Pitch: {x: 0.95, y: 1.05}
     Spatial: 1
     MinDistance: 2
-    MaxDistance: 18
+    MaxDistance: 30
     Loop: 0
     Group: SFX
   - Name: VO_Guide_Start

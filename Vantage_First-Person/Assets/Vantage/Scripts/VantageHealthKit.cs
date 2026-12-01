@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Vantage
 {
     /// <summary>
-    /// A field medkit at a level's entrance (2026-11-25, the user's request): walking into it brings the player back
+    /// A field medkit at the end of each level, and a few hidden off the way (2026-12-01, the user's request): walking into it brings the player back
     /// to full health. It only takes itself when the player is hurt, so one passed at full health stays for later.
     /// Spawned by VantageTowerLevels when a level begins (each life gets one). The look is built here: a white case
     /// with a red cross, turning slowly over a soft green light, readable in the dark rooms.
@@ -14,6 +14,8 @@ namespace Vantage
         public float BobHeight = 0.05f;
         public float Lift = 0.45f;
         public string Message = "HEALTH RESTORED";
+        /// <summary>Off the way: no HUD marker leads to it.</summary>
+        public bool Hidden;
 
         private Vector3 home;
         private Transform model;
@@ -30,6 +32,7 @@ namespace Vantage
             var bestSqr = float.MaxValue;
             foreach (var one in All)
             {
+                if (one.Hidden) continue;
                 var d = one.transform.position - from;
                 if (Mathf.Abs(d.y) > height || d.sqrMagnitude >= bestSqr) continue;
                 best = one;

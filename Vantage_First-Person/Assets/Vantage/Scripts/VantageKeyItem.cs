@@ -18,6 +18,9 @@ namespace Vantage
         private Light lamp;
         private VantagePickup pickup;
 
+        /// <summary>How far above where it lies it stays at its lowest.</summary>
+        public float Clearance = 0.04f;
+
         private void Awake()
         {
             pickup = GetComponent<VantagePickup>();
@@ -43,7 +46,7 @@ namespace Vantage
         {
             if (flyStart < 0)
             {
-                transform.position = home + Vector3.up * (Mathf.Sin(Time.time * FloatSpeed * Mathf.PI * 2f) * FloatHeight);
+                transform.position = home + Vector3.up * (Clearance + (1f + Mathf.Sin(Time.time * FloatSpeed * Mathf.PI * 2f)) * FloatHeight);   // only up: below is the desk
                 transform.Rotate(Vector3.up, SpinSpeed * Time.deltaTime, Space.World);
                 return;
             }

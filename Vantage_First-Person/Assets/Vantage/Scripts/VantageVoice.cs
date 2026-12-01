@@ -315,7 +315,8 @@ namespace Vantage
             {
                 var w = queue[i];
                 if (VantageCinematic.Active && !w.OverCutscene) continue;
-                if (Time.time > w.Until) { queue.RemoveAt(i--); continue; }
+                // Too late, or overtaken: the key line once the key has done its work.
+                if (Time.time > w.Until || w.Line == KeyRoom && VantageTowerLevels.Instance != null && VantageTowerLevels.Instance.Current > 1) { queue.RemoveAt(i--); continue; }
                 if (Time.time < w.At) continue;
                 queue.RemoveAt(i);
                 begin(w.Line);

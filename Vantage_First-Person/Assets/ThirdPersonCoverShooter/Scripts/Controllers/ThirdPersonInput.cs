@@ -493,12 +493,12 @@ namespace CoverShooter
             if (camera == null) return;
 
             var inaccurateTarget = camera.CalculateAimTarget(false);
-            var accurateTarget = Util.GetClosestStaticHit(camera.transform.position, inaccurateTarget, 0);
+            var accurateTarget = Util.GetClosestStaticHit(camera.transform.position, inaccurateTarget, pastPlayer(camera.transform.position, inaccurateTarget));
 
             if (_motor.IsFiringFromCamera && _motor.ActiveWeapon.Gun != null)
             {
                 var preciseTarget = camera.CalculateAimTarget(true);
-                var preciseHit = Util.GetClosestStaticHit(camera.transform.position, preciseTarget, 0);
+                var preciseHit = Util.GetClosestStaticHit(camera.transform.position, preciseTarget, pastPlayer(camera.transform.position, preciseTarget));
 
                 _motor.ActiveWeapon.Gun.SetupRaycastThisFrame(camera.transform.position, preciseHit);
             }
@@ -507,6 +507,18 @@ namespace CoverShooter
             _controller.AimTargetInput = accurateTarget;
             _controller.GrenadeHorizontalAngleInput = Util.HorizontalAngle(camera.transform.forward);
             _controller.GrenadeVerticalAngleInput = Mathf.Asin(camera.transform.forward.y) * 180f / Mathf.PI;
+        }
+
+        // VANTAGE change (2026-12-01): what the crosshair is on is only looked for in front of the player. The camera is
+        // at its full distance here (zooming ignores obstacles), also inside or behind a wall, pillar or railing at the
+        // player's back; its ray hit that, the aim point lay behind the player and the gun refused to fire. Past the
+        // player's head, and as far again as the ray passes beside it (so the point is at most 45 degrees off).
+        private float pastPlayer(Vector3 origin, Vector3 target)
+        {
+            var direction = (target - origin).normalized;
+            var head = _motor.VirtualHead - origin;
+            var along = Vector3.Dot(head, direction);
+            return Mathf.Max(0f, along + (head - direction * along).magnitude);
         }
 
         protected virtual void UpdateCamera()

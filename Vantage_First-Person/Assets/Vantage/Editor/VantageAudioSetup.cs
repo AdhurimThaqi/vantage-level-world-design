@@ -40,7 +40,7 @@ namespace Vantage.EditorTools
                 { VantageSounds.ShutterSlam, ("SFX", 1, false, 4, 45) },
                 { VantageSounds.ShutterRoll, ("SFX", 1, false, 3, 35) },
                 { VantageSounds.GateOpen, ("SFX", 1, false, 3, 35) },
-                { VantageSounds.DoorOpen, ("SFX", 1, false, 2, 18) },
+                { VantageSounds.DoorOpen, ("SFX", 1, false, 2, 30) },
                 { VantageSounds.KeyPickup, ("SFX", 1, false, 1, 15) },
                 { VantageSounds.KeySlotTurn, ("SFX", 1, false, 1, 15) },
                 { VantageSounds.SentryGlint, ("SFX", 0, false, 1, 50) },

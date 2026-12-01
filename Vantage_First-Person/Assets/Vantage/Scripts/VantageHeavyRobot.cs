@@ -470,6 +470,8 @@ namespace Vantage
             if (EyeLight != null) EyeLight.enabled = false;
             if (Tracer != null) Tracer.enabled = false;
             if (agent != null) agent.enabled = false;
+            // The wreck lies down but its body collider stood on as an invisible pillar (the boss's 3.4 m wide): walked through.
+            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
             if (DeathExplosion != null) Destroy(Instantiate(DeathExplosion, transform.position + Vector3.up, Quaternion.identity), 5f);
             if (DeathSound != null) VantageAudio.PlayClip(DeathSound, transform.position, "SFX");
             diedAt = Time.time;

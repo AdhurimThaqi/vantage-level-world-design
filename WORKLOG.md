@@ -14,6 +14,31 @@ Entry format:
 
 ---
 
+## 2026-12-01 (3): Third floor walking, open doorways, floating pieces, key, grenade scene (Claude session)
+**Asked:** "third-floor.jpg - in there the player kinda has problems walking … remove them all [doors] as they were … Do you think its a good idea to have a tutorial scene for the grenades"; "make sure there is a path for the player … some metal thing … looks like they're floating fix that too"; "i did some changes cause they looked AI generated" (kept); "the key … floats inside the table"
+**Done:**
+- Measured from the FBX plus the scene's overrides (offline): a dead robot's colliders stood on invisibly (boss 1.7 m radius): off in `VantageHeavyRobot.die`. Most bricks are 6-30 cm and solid. The breach has a floor lip up to 30 cm. With the rubble moved 1.17 m (by hand) the outer slab was cut off.
+- New `VantageTowerRepairs`, part of After Moving Things (see CLAUDE.md). `VantageBakeCheck` asks again.
+- `VantageDoor`: open doorways show no leaf; locked doors stay and swing open. `VantageKeyItem` bobs upwards only.
+- Grenade scene: advice only, nothing built.
+**Verified:** offline compile 0 errors; path map computed offline (1.2 m to the outer slab, about 1 m to the SE room, with the repairs). Editor.log of 10:22-10:33: guards in the hallway, kits and bucket placed, no `Fire guard` lines. `VantageTowerRepairs` itself has not been run in Unity.
+**Open:** the user bakes and plays level 3; check the `Tower repairs` log lines for warnings.
+
+## 2026-12-01 (2): The gun doesn't fire when aiming (Claude session)
+**Asked:** "sometimes when u aim still the gun wont shoot from time to time. Inspect this as well"
+**Done:** `Fire guard:` lines of the Nov 30 14:44 build: aim point 132-150 deg off the body (4 of 8), rolling (2), 2 facing forward (1 and 18 deg, cause not proven by the log). Cause: `ThirdPersonInput.UpdateTarget` casts from the camera's full distance (the rig's `IgnoreObstaclesWhenZooming`; `VantageCameraFader` pulls it in only in LateUpdate), so a wall, pillar or railing behind the player became the aim point; `gun.Allow` needs it within 60 deg, and `IsWeaponBlocked` looked at the wall behind. Fix: `pastPlayer` (template edit). `VantageFireGuard` also logs clicks that end without a shot, with the aim point.
+**Verified:** offline compile. Not played.
+**Open:** play; if a click is still lost, read the `Fire guard:` lines in Player.log.
+
+## 2026-12-01: Doors, marks, medkits, grenades; vanishing objects (Claude session)
+**Asked:** "are the pdfs updated" (no: GDD and Audio Document predate the professor's round); then "only the doors where it needs to be closed should be closed … remove the scratch marks in the first level the idea was only for 2nd floor … grenades are always there if u want to go back … medkits should be at the end when u finish each level … add some medkits at some hidden areas … second floor [screenshot 425] the objects disappear here but if i go far they appear"
+**Done:**
+- Vanishing objects: occlusion data of Oct 21 and NavMesh of Nov 25 against crates moved on Nov 30 (After Moving Things was not run). `VantageBakeCheck`: offers the bake on Play and build while the layout differs from the baked one.
+- Doors stand open unless locked; `DOOR_Open` when unlocked. Marks on level 2 only. Kits at level ends plus six hidden. Bucket stays (none was spawned after a finale restart).
+- From the build's log: `findSealed` (Nov 30) also took out `MK_Enemy_Hallway_0/1` (partial paths): complete paths only, and the safety net now tests the room behind the shutter. The voice's key line no longer comes after the key was used (seen in the screenshot). Template `BaseEffects.Disable` null guard (55 exceptions per log).
+**Verified:** offline compile 0 errors; the build's Player.log read. Nothing run.
+**Open:** the user bakes (dialog), rebuilds and plays. `L2_PROP_Crate_H4` was deleted by the user on purpose: the marks now go barrier H1, H2, crate H2, H1; the leftover H4 covers were checked, they stand on the moved barriers. GDD, Audio Document, Sound Walk and the L2 map after the test.
+
 ## 2026-11-30 (6): The professor's playtest (Claude session)
 **Asked:** "I added a coin in a open area to reward the player … add some more … where there are no enemies but its open space. I updated lvl design creating like a path when u enter 2nd lvl the players secures left side first than by hiding goes to the rifle area. U can add some scratch marks or guide in the game not HUD in floor … Make one enemy stay in some area not all pushing … in first lvl … there is still space for another soldier … add door sounds when the door opens make sure the door is visible … grenades add the option to go back and grab much more"
 **Done:**

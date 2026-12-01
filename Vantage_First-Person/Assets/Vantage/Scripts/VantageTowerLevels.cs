@@ -179,7 +179,7 @@ namespace Vantage
         private int countedFrame = -1, remaining, lastRemaining;
         private bool secondWavePending, secondWaveHinted;
         private VantageArsenal arsenal;
-        private GameObject kit, grenadeCrate;
+        private GameObject grenadeCrate;
         private float lastKillTime, nextLostCheck, nextHelipadMessage;
         private bool huntAll;
         private int highestCleared = -1;
@@ -191,6 +191,7 @@ namespace Vantage
         private readonly HashSet<string> sealedMarkers = new HashSet<string>();
         private readonly HashSet<GameObject> sealedOnce = new HashSet<GameObject>();
         private NavMeshPath sealedPath;
+        private Vector3? sealedGround;
         private const float GroundSearch = 1f, GroundMaxDrop = 0.5f;
 
         private void Awake() => Instance = this;
@@ -376,7 +377,8 @@ namespace Vantage
             foreach (var m in ground.Keys)
             {
                 if (m.MarkerType != EnemySpawnMarker || !isMarkerOf(m, 0)) continue;
-                if (!NavMesh.CalculatePath(entrance, ground[m], NavMesh.AllAreas, sealedPath)) continue;
+                // Complete paths only: one that ends short of a spawn (a locked door carves) says nothing about the shutter.
+                if (!NavMesh.CalculatePath(entrance, ground[m], NavMesh.AllAreas, sealedPath) || sealedPath.status != NavMeshPathStatus.PathComplete) continue;
                 var corners = sealedPath.corners;
                 for (int i = 1; i < corners.Length; i++)
                 {
@@ -384,6 +386,7 @@ namespace Vantage
                     var b = corners[i] + Vector3.up * 0.5f;
                     if (!gap.Contains(a) && !gap.Contains(b) && !(gap.IntersectRay(new Ray(a, b - a), out var d) && d <= Vector3.Distance(a, b))) continue;
                     sealedMarkers.Add(m.name);
+                    sealedGround = ground[m];
                     break;
                 }
             }
@@ -400,7 +403,7 @@ namespace Vantage
             return intro != null && found;
         }
 
-        /// <summary>In the lockdown: under the shut shutter, or where no path leads from the entrance.</summary>
+        /// <summary>In the lockdown: under the shut shutter, or in the room behind it.</summary>
         private bool sealedIn(Vector3 p)
         {
             if (Current != 0 || VantageAlarm.Instance == null || !VantageAlarm.Instance.Active) return false;
@@ -409,10 +412,9 @@ namespace Vantage
             var gap = shutter.ShutterOpening;
             gap.Expand(new Vector3(0.6f, 0.6f, 0.6f));
             if (gap.Contains(p + Vector3.up * 0.5f)) return true;
-            return entranceOnNavMesh(out var entrance)
-                && NavMesh.SamplePosition(p, out var hit, 0.6f, NavMesh.AllAreas)
-                && NavMesh.CalculatePath(entrance, hit.position, NavMesh.AllAreas, sealedPath)
-                && sealedPath.status == NavMeshPathStatus.PathPartial;
+            return sealedGround.HasValue && NavMesh.SamplePosition(p, out var hit, 0.6f, NavMesh.AllAreas)
+                && NavMesh.CalculatePath(sealedGround.Value, hit.position, NavMesh.AllAreas, sealedPath)
+                && sealedPath.status == NavMeshPathStatus.PathComplete;
         }
 
         private Vector3 standAt(VantageTag m) => ground.TryGetValue(m, out var p) ? p : m.transform.position;
@@ -442,8 +444,8 @@ namespace Vantage
                 else Debug.LogWarning($"[Vantage] {level.Name}: second-wave door {level.SecondWaveDoor} not found.");
             }
             spawnWave(index, false, level.Soldiers, level.Drones);
-            spawnKit(index);
-            spawnGrenadeCrate(index);
+            spawnKits(index);
+            for (int i = 0; i <= index; i++) spawnGrenadeCrate(i);   // also after a restart further up: always there to go back to
 
             updateDoors();
             VantageDoor.RecheckKills();
@@ -581,31 +583,57 @@ namespace Vantage
         }
 
         /// <summary>
-        /// A health kit at the level's entrance (2026-11-25, the user's request): on the first floor point up the
-        /// stairs from the arrival (inside the tower entrance on level 1). Each life gets one.
+        /// Where a finished level leaves its medkit (2026-12-01, the user's request: at the end of a level, not at its
+        /// start): by its way out, towards the tower's middle from it or away. And the medkits hidden off the way, at
+        /// markers no one needs. One of each per life.
         /// </summary>
-        private void spawnKit(int index)
+        private static readonly (string way, bool towardMiddle)[] EndKits =
         {
-            if (kit != null) Destroy(kit);
-            kit = null;
-            if (!kitPoint(index, out var at)) return;
-            kit = new GameObject($"Health Kit - {Levels[index].Name}");
-            kit.transform.position = at;
-            kit.AddComponent<VantageHealthKit>();
-            Debug.Log($"[Vantage] {Levels[index].Name}: health kit at {at:F1}.");
+            ("SHUTTER_Maintenance", true),          // by the stairs, behind the shutter
+            ("L2_GATE_Stairwell_LOCKED", false),    // in the stairwell, behind the gate
+            ("L3_DOOR_Exit_To_Final", true),        // inside, before the exit to the helipad
+        };
+        private static readonly string[][] HiddenKits =
+        {
+            new[] { "MK_Enemy_B_3" },
+            new[] { "L2_MK_Turret_West", "L2_MK_Enemy_Office_7" },
+            new[] { "L3_MK_Enemy_Comms_4", "L3_MK_Enemy_SERoom_6" },
+            new[] { "FINAL_MK_Enemy_1" },
+        };
+        private readonly HashSet<string> kitsPlaced = new HashSet<string>();
+
+        /// <summary>The end-of-level medkit of every cleared level, and this level's hidden ones.</summary>
+        private void spawnKits(int index)
+        {
+            for (int i = 0; i < index && i < EndKits.Length; i++)
+            {
+                var (way, towardMiddle) = EndKits[i];
+                var t = find(way);
+                if (t == null || !kitsPlaced.Add(way)) { if (t == null) Debug.LogWarning($"[Vantage] {Levels[i].Name}: no {way} for its medkit."); continue; }
+                var door = t.GetComponent<VantageDoor>();
+                var r = t.GetComponentInChildren<Renderer>(true);
+                var b = door != null && door.type == DoorType.Shutter ? door.ShutterOpening : r != null ? r.bounds : new Bounds(t.position, Vector3.one);
+                // Across the gap, along its thin axis (a door swung open is measured by its doorway).
+                var centre = door != null && door.Doorway ? door.DoorwayCentre : b.center;
+                var across = door != null && door.Doorway ? door.DoorwayNormal : b.size.x < b.size.z ? Vector3.right : Vector3.forward;
+                var toMiddle = TowerArea.center - centre;
+                if (Vector3.Dot(across, toMiddle) < 0f != !towardMiddle) across = -across;
+                placeKit(i, new Vector3(centre.x, Levels[i].FloorY, centre.z) + across * 1.8f, false, "end");
+            }
+            if (index >= HiddenKits.Length) return;
+            foreach (var name in HiddenKits[index])
+            {
+                var t = find(name);
+                if (t != null && kitsPlaced.Add(name)) placeKit(index, t.position, true, name);
+            }
         }
 
-        /// <summary>
-        /// The level's bucket of grenades (L3: where the robot used to stand, in the robot room that leads through the
-        /// breach to the patrols behind the rubble: pick them up, then the first use is right there).
-        /// </summary>
+        /// <summary>The level's bucket of grenades; once there it stays for the rest of the run (2026-12-01).</summary>
         private void spawnGrenadeCrate(int index)
         {
-            if (grenadeCrate != null) Destroy(grenadeCrate);
-            grenadeCrate = null;
             var level = Levels[index];
-            if (string.IsNullOrEmpty(level.GrenadeCrateAt) || Tower == null) return;
-            var anchor = Tower.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == level.GrenadeCrateAt);
+            if (grenadeCrate != null || string.IsNullOrEmpty(level.GrenadeCrateAt) || Tower == null) return;
+            var anchor = find(level.GrenadeCrateAt);
             if (anchor == null || !NavMesh.SamplePosition(new Vector3(anchor.position.x, level.FloorY, anchor.position.z), out var hit, 2f, NavMesh.AllAreas))
             {
                 Debug.LogWarning($"[Vantage] {level.Name}: no place for the grenade bucket at {level.GrenadeCrateAt}.");
@@ -617,33 +645,20 @@ namespace Vantage
             Debug.Log($"[Vantage] {level.Name}: grenade bucket ({level.GrenadeCount}) at {hit.position:F1}.");
         }
 
-        private bool kitPoint(int index, out Vector3 at)
+        private Transform find(string name) => Tower != null ? Tower.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name) : null;
+
+        private void placeKit(int index, Vector3 p, bool hidden, string what)
         {
-            at = default;
-            var level = Levels[index];
-            if (index == 0)
+            p.y = Levels[index].FloorY;
+            if (!NavMesh.SamplePosition(p, out var hit, 1.6f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - p.y) > 0.5f)
             {
-                var intro = FindFirstObjectByType<VantageIntro>();
-                if (intro == null) return false;
-                var inward = -intro.EntranceFacing; inward.y = 0;
-                var p = intro.EntrancePoint + inward.normalized * 3f;
-                if (!NavMesh.SamplePosition(p, out var hit, 2f, NavMesh.AllAreas)) return false;
-                at = hit.position;
-                return true;
+                Debug.LogWarning($"[Vantage] {Levels[index].Name}: no floor for its medkit ({what}) at {p:F1}.");
+                return;
             }
-            if (level.Arrival == null) return false;
-            var forward = level.Arrival.forward; forward.y = 0; forward.Normalize();
-            for (float d = 1f; d <= 16f; d += 0.5f)
-            {
-                var q = level.Arrival.position + forward * d; q.y = level.FloorY;
-                if (!NavMesh.SamplePosition(q, out var hit, 0.4f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - level.FloorY) > 0.3f) continue;
-                var further = hit.position + forward * 1.2f;
-                at = NavMesh.SamplePosition(further, out var hit2, 0.5f, NavMesh.AllAreas) && Mathf.Abs(hit2.position.y - level.FloorY) <= 0.3f ? hit2.position : hit.position;
-                return true;
-            }
-            Debug.LogWarning($"[Vantage] {level.Name}: no floor found up the stairs from the arrival; its health kit sits at the arrival.");
-            at = level.Arrival.position;
-            return true;
+            var go = new GameObject($"Health Kit - {Levels[index].Name} ({what})");
+            go.transform.position = hit.position;
+            go.AddComponent<VantageHealthKit>().Hidden = hidden;
+            Debug.Log($"[Vantage] {Levels[index].Name}: {(hidden ? "hidden " : "")}health kit at {hit.position:F1} ({what}).");
         }
 
         /// <summary>
