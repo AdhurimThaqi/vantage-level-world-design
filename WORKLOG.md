@@ -14,6 +14,12 @@ Entry format:
 
 ---
 
+## 2026-12-01 (5): GDD, Audio Document, Sound Walk; settings arrows (Claude session)
+**Asked:** "update the sound document, the gdd with latest changes maybe add these 2 images i added to the documentation"; "when u click on settings the cursor doesnt recognize the arrow i need to click on the name to lower". The user tests the sound with the professor on Dec 2.
+**Done:** GDD 1.3 (44 pages, 15 figures, sessions 10 and 11, `second-floor.jpg` and `third-floor.jpg` cropped and added; the level 2 plan's caption says it predates the cover layout). Audio Document of Dec 1 (68 events, door sound). Sound Walk (68, Office door, loudness rows). `Loudness_Targets.md` synced with the bank (MUS_Explore 0.05, GUIDE_Stairs 0.5, DRONE_Hum 0.02, DOOR_Open added). `VantageMainMenu`: a click on a setting is split in the middle of its value; both arrows were in the row's right half. `VantageSoundBoard`: SHUTTER_Roll text.
+**Verified:** PDFs rendered and looked at; offline compile 0 errors. Arrows not clicked in game.
+**Open:** a new build; the professor's sound feedback; GDD 'Planned Playtest Session 12, peers' is still planned.
+
 ## 2026-12-01 (4): Level 1 pushing, Office door, coins inside (Claude session)
 **Asked:** "Still in first level all the enemies push me or at least 4 of them. The door of the office room … is still there … half opened so … just disappear it … the coins need to be inside the tower only … add maybe a coin to the 3rd floor at the entrance where the stairs are on the right side … maybe remove the other stuff that we dont need"
 **Done:**

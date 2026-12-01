@@ -288,7 +288,7 @@ namespace Vantage
             if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) rows[selected].Act(+1);
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) rows[selected].Act(0);
 
-            // Mouse: hover selects, a click chooses (on a setting: left half lowers, right half raises).
+            // Mouse: hover selects, a click chooses (on a setting: left of the value's middle lowers, right of it raises).
             if (Input.mousePosition == lastMouse && !Input.GetMouseButtonDown(0)) return;
             lastMouse = Input.mousePosition;
             for (int i = 0; i < rows.Count; i++)
@@ -300,8 +300,10 @@ namespace Vantage
                     if (rows[i].Value == null) rows[i].Act(0);
                     else
                     {
-                        RectTransformUtility.ScreenPointToLocalPointInRectangle(rows[i].Rect, Input.mousePosition, null, out var local);
-                        rows[i].Act(local.x < rows[i].Rect.rect.center.x ? -1 : +1);
+                        // Both arrows stand in the row's right half: split between them, not in the row's middle.
+                        var value = rows[i].Value.rectTransform;
+                        RectTransformUtility.ScreenPointToLocalPointInRectangle(value, Input.mousePosition, null, out var local);
+                        rows[i].Act(local.x < value.rect.center.x ? -1 : +1);
                     }
                 }
             }

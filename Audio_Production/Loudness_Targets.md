@@ -17,7 +17,7 @@ Short one-shots (under 0.4 s: guns, footsteps, jump) have no integrated loudness
 
 | Sound | Files | File loudness | True peak | Volume before | Volume now | In game | Render target | Note |
 |---|---|---|---|---|---|---|---|---|
-| `MUS_Explore` | 1 | -13.7 | -0.1 *clips* | 0.03 | 0.03 | -44.2 | keep | your choice: very quiet under the ambience |
+| `MUS_Explore` | 1 | -13.7 | -0.1 *clips* | 0.03 | 0.05 | -39.7 | keep | your choice: very quiet under the ambience |
 | `MUS_Combat` | 1 | -13.0 | 0.9 *clips* | 0.05 | 0.05 | -39.0 | keep | your choice: very quiet under the ambience |
 | `MUS_Menu` | 1 | -13.6 | 0.1 *clips* | 0.3 | 0.269 | -25.0 | master as is (-14) |  |
 | `MUS_Intro` | 1 | -12.6 | 0.6 *clips* | 0.25 | 0.24 | -25.0 | master as is (-14) |  |
@@ -49,7 +49,7 @@ Short one-shots (under 0.4 s: guns, footsteps, jump) have no integrated loudness
 | Sound | Files | File loudness | True peak | Volume before | Volume now | In game | Render target | Note |
 |---|---|---|---|---|---|---|---|---|
 | `GUIDE_PA` | 1 | -18.3 | -3.0 | 0.8 | 0.519 | -24.0 | -24 |  |
-| `GUIDE_Stairs` | 1 | -24.6 | -10.0 | 0.8 | 1 | -24.6 | -24 | file is 1 dB too quiet: raise it in REAPER |
+| `GUIDE_Stairs` | 1 | -24.6 | -10.0 | 0.8 | 0.5 | -30.6 | -24 | your choice (Nov 30) |
 | `GUIDE_Radio` | 1 | -23.2 | -3.0 | 0.8 | 0.912 | -24.0 | -24 |  |
 | `GUIDE_Phone` | 1 | -11.1 | -3.0 | 0.8 | 0.226 | -24.0 | -24 |  |
 | `KEYSLOT_Beep` | 1 | -16.4 | -4.0 | 0.8 | 0.417 | -24.0 | -24 |  |
@@ -91,7 +91,7 @@ Short one-shots (under 0.4 s: guns, footsteps, jump) have no integrated loudness
 |---|---|---|---|---|---|---|---|---|
 | `ALARM_Siren` | 1 | -21.0 | -13.8 | 0.5 | 0.5 | -27.0 | keep | your choice |
 | `ROBOT_Servo` | 1 | -10.2 | 0.6 *clips* | 1 | 0.129 | -28.0 | -28 | loops while the robot walks |
-| `DRONE_Hum` | 1 | -22.6 | -12.0 | 0 | 0 | - | keep | you muted it (0) |
+| `DRONE_Hum` | 1 | -22.6 | -12.0 | 0 | 0.02 | - | keep | you muted it (0) |
 | `HELI_Rotor` | 1 | -17.1 | -1.2 | 1 | 0.569 | -22.0 | -22 |  |
 
 ## Event
@@ -104,6 +104,7 @@ Short one-shots (under 0.4 s: guns, footsteps, jump) have no integrated loudness
 | `BOSS_Roar` | 1 | -22.3 | -9.7 | 1 | 1 | -22.3 | -20 | file is 2 dB too quiet: raise it in REAPER |
 | `BODY_Fall` | 1 | -28.5 | -3.0 | 1 | 1 | -28.5 | -24 | file is 4 dB too quiet: raise it in REAPER |
 | `GATE_Open` | 1 | -18.0 | -4.8 | 1 | 0.794 | -20.0 | -20 |  |
+| `DOOR_Open` | 2 | -24.6 | -6.0 | 1 | 1 | -24.6 | -20 | added Nov 30, 4 dB under the target: raise it in REAPER if too quiet |
 
 ## Pickup
 
