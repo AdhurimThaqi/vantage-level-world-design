@@ -5,6 +5,30 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-02 (4): Sound hand-in folder (Claude session)
+**Asked:** "i dont need to send the reaper files or smth like that right?"; "make sure everything i need to hand-in is in the folder Sound-design-desc"
+**Done:** the user chose documents only (no copy of the 87 audio files). Removed the superseded `VANTAGE_Sound_Design_Update_DRAFT.md` from `PaperDocumentation-/Sound-design-desc/` (in git history, copy in scratch `bk/`). The folder now holds the Audio Document (docx, pdf), the Sound Walk page and the Nov 2 proposal. No REAPER project (.rpp) exists anywhere in the workspace.
+**Verified:** folder listing.
+**Open:** the course brief decides whether REAPER projects, audio files or a build are wanted; not known here.
+
+## 2026-12-02 (3): Audio Document in the proposal's design (Claude session)
+**Asked:** "make sure the design is same as theproject proposal"
+**Done:** the scratch generator `audiodoc.py` restyled like `VANTAGE_Sound_Design_Project_Description_Adhurim_Thaqi.pdf`: US Letter, 1 inch margins, Calibri 11, title Calibri bold 16 black ("VANTAGE – Audio Document") with name, course code (I.BA_SOUNDCREA.H2601) and date on their own lines, headings Calibri bold 13 black, tables with thin grey lines, light grey header row, plain text, split over pages with the header repeated. `VANTAGE_Audio_Document.docx/.pdf` made again; old copies in the scratch `bk/`.
+**Verified:** text compared with the previous version: only the title lines differ. All 7 pages rendered and looked at.
+**Open:** none.
+
+## 2026-12-02 (2): Sound Walk line out of the Audio Document (Claude session)
+**Asked:** "remove this line from the pdf The page VANTAGE_Sound_Walk.html in this folder plays the sounds described here: open it in a browser and press a floor."
+**Done:** paragraph removed from `VANTAGE_Audio_Document.docx` (nothing else touched) and from the scratch generator `audiodoc.py`; PDF made again with Word. Old copies in the scratch `bk/`.
+**Verified:** the PDF text no longer has it; page 1 rendered and looked at (5 pages).
+**Open:** none.
+
+## 2026-12-02: Are the character voices in the sound description? (Claude session)
+**Asked:** "is the sound design project description updated with the character voices we added"
+**Done:** checked only. `VANTAGE_Audio_Document.docx/.pdf` (Dec 1, replaces the description) has them: the Voice section, the -17 LUFS target, the iteration (30 Nov), the AI sources table (ElevenLabs) and all nine `VO_Guide_*` in the event table. `VANTAGE_Sound_Walk.html` lists all nine. The Nov 2 `VANTAGE_Sound_Design_Project_Description_Adhurim_Thaqi.pdf` is the original proposal and has none (left as it is).
+**Verified:** text search of the three files.
+**Open:** none.
+
 ## YYYY-MM-DD: short title (who: Claude session / vantage-watchdog)
 **Asked:** the user's request, in their words where possible.
 **Done:** what changed: files, tools run, decisions and why.
