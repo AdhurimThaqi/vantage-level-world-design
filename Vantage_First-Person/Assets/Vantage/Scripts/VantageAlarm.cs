@@ -30,6 +30,7 @@ namespace Vantage
 
         private MaterialPropertyBlock block;
         private AudioSource siren;
+        private float raisedAt;
 
         private void Awake()
         {
@@ -65,6 +66,7 @@ namespace Vantage
             if (door != null) { door.CloseShutter(); VantageAudio.Play(VantageSounds.ShutterSlam, door.transform.position); }
             var anchor = Siren != null ? Siren.transform : Beacons != null && Beacons.Length > 0 && Beacons[0] != null ? Beacons[0].transform : transform;
             siren = VantageAudio.PlayLoop(VantageSounds.AlarmSiren, anchor);
+            raisedAt = Time.time;
             if (siren == null && Siren != null) Siren.SetActive(true);
             if (levels != null) levels.StartHunt();
             VantageEvents.RaiseMessage(source == "camera" ? "Spotted! Lockdown" : "Lockdown");
@@ -84,6 +86,13 @@ namespace Vantage
         private void Update()
         {
             if (!Active) return;
+            if (siren != null)
+            {
+                // Loud as it springs, then it settles under the fight (2026-12-02, the professor).
+                var tuning = VantageAudio.Tuning;
+                var k = Mathf.Clamp01((Time.time - raisedAt - tuning.SirenSettleAfter) / Mathf.Max(0.01f, tuning.SirenSettleTime));
+                siren.volume = VantageAudio.EventVolume(VantageSounds.AlarmSiren) * Mathf.Lerp(1f, tuning.SirenSettleVolume, k * k * (3f - 2f * k));
+            }
             // Hard on/off flash with a short fade, like a rotating beacon passing.
             var phase = Mathf.Repeat(Time.time * FlashRate, 1f);
             setLights(Mathf.Clamp01(1f - Mathf.Abs(phase - 0.25f) * 4f));

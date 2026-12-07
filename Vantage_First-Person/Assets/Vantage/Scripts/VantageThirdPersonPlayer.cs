@@ -57,6 +57,8 @@ namespace Vantage
                 gameObject.AddComponent<VantagePlayerHUD>();
             if (GetComponent<VantageGrenades>() == null)
                 gameObject.AddComponent<VantageGrenades>();
+            if (GetComponent<VantageRecoil>() == null)
+                gameObject.AddComponent<VantageRecoil>();
 
             // The avatar's hair and clothes are separate skinned meshes with their own (bind-pose) bounds: depending on
             // the camera's angle, occlusion culling hid them behind the stairs and walls next to the player, and stale

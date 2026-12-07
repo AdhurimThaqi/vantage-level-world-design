@@ -10,7 +10,7 @@ namespace Vantage
     /// together forever (so they need the same tempo, key and length); the combat layer fades in while anything
     /// fights the player (a soldier with the player as its threat, a drone, turret or robot engaging, the alarm, the
     /// boss alive) and out CombatHold seconds after the last of it. Stingers mark the pacing curve: STG_Lockdown when
-    /// the alarm springs, STG_Cleared on a level clear, STG_Extraction when the boss dies; the layers dip under them.
+    /// the alarm springs, STG_Cleared after the silence that follows a level clear, STG_Extraction when the boss dies; the layers dip under them.
     /// After the extraction stinger the drone fades out for good: the end screen is silent. Cutscenes (title screen,
     /// intro, extraction) use the Cinematic snapshot with the combat layer down.
     /// The intro has its own track (MUS_Intro): it starts with the flyover (crossfading with the title's MUS_Menu)
@@ -175,7 +175,60 @@ namespace Vantage
         }
 
         private void onAlarm(string source) => stinger(VantageSounds.StgLockdown);
-        private void onCleared(int level) => stinger(VantageSounds.StgCleared);
+        private void onCleared(int level) => StartCoroutine(cleared());
+
+        /// <summary>
+        /// A cleared level (2026-12-02, the professor: a moment of silence so the mood changes; 2026-12-07, the user: the
+        /// music returns with the player moving on). Music and ambience fade out, Tuning.ClearSilence of silence, the
+        /// ambience comes back; the music stays away (the character's line is heard over the room) until the player
+        /// is within ClearStairsReach of the stairs up (VantageGoalSound's spot) or already climbing, at the latest
+        /// ClearMusicWaitMax after the clear: then the stinger, and the music comes back. Effects and the voice stay.
+        /// </summary>
+        private IEnumerator cleared()
+        {
+            var tuning = VantageAudio.Tuning;
+            var player = VantageEvents.ActivePlayer();
+            var startY = player != null ? player.transform.position.y : 0f;
+            var start = Time.time;
+            for (float t = 0f; t < tuning.ClearSilenceFade; t += Time.deltaTime)
+            {
+                var k = t / tuning.ClearSilenceFade;
+                VantageAudio.SetHush(k, k);
+                yield return null;
+            }
+            VantageAudio.SetHush(1f, 1f);
+            yield return new WaitForSeconds(tuning.ClearSilence);
+            for (float t = 0f; t < tuning.ClearReturn; t += Time.deltaTime)
+            {
+                var k = 1f - t / tuning.ClearReturn;
+                VantageAudio.SetHush(1f, k * k);
+                yield return null;
+            }
+            VantageAudio.SetHush(1f, 0f);
+            while (!Ended && Time.time - start < tuning.ClearMusicWaitMax && !headingOn(startY)) yield return null;
+            if (!Ended) stinger(VantageSounds.StgCleared);
+            for (float t = 0f; t < tuning.ClearReturn; t += Time.deltaTime)
+            {
+                var k = 1f - t / tuning.ClearReturn;
+                VantageAudio.SetHush(k * k, 0f);
+                yield return null;
+            }
+            VantageAudio.SetHush(0f, 0f);
+        }
+
+        /// <summary>The player is at the stairs up (the guide sound's spot after a clear) or already on the way up.</summary>
+        private static bool headingOn(float startY)
+        {
+            var player = VantageEvents.ActivePlayer();
+            if (player == null) return false;
+            var at = player.transform.position;
+            if (at.y > startY + 1.5f) return true;   // higher than a jump
+            var anchor = VantageGoalSound.Instance != null ? VantageGoalSound.Instance.Anchor : null;
+            if (anchor == null) return false;
+            var to = anchor.position - at;
+            var reach = VantageAudio.Tuning.ClearStairsReach;
+            return Mathf.Abs(to.y) < 3f && new Vector2(to.x, to.z).sqrMagnitude < reach * reach;
+        }
 
         private void onBoss()
         {

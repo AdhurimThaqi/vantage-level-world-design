@@ -49,6 +49,7 @@ namespace Vantage
         {
             Instance = this;
             plays.Clear();
+            musicHush = ambienceHush = 0f;
             var size = Bank != null ? Bank.Tuning.PoolSize : DefaultTuning.PoolSize;
             for (int i = 0; i < size; i++)
             {
@@ -58,6 +59,11 @@ namespace Vantage
                 s.playOnAwake = false;
                 pool.Add(s);
             }
+            // Air past the camera in cutscenes, made in code from its motion (VantageCameraAir).
+            var air = new GameObject("Camera Air");
+            air.transform.SetParent(transform, false);
+            air.AddComponent<AudioSource>();
+            air.AddComponent<VantageCameraAir>();
         }
 
         private void Start()
@@ -171,7 +177,7 @@ namespace Vantage
             dip();
         }
 
-        private static float musicSetting, effectsSetting, voiceDip;
+        private static float musicSetting, effectsSetting, voiceDip, musicHush, ambienceHush;
 
         /// <summary>
         /// Music, effects, soldiers' voices and ambience go down under the player character's voice (0 = not, 1 = by
@@ -188,10 +194,22 @@ namespace Vantage
         {
             var mixer = Instance.Mixer;
             var tuning = Tuning;
-            mixer.SetFloat("MusicVolume", musicSetting + tuning.VoiceDipMusic * voiceDip);
+            mixer.SetFloat("MusicVolume", Mathf.Max(-80f, musicSetting + tuning.VoiceDipMusic * voiceDip + decibels(1f - musicHush)));
             mixer.SetFloat("SfxVolume", effectsSetting + tuning.VoiceDipEffects * voiceDip);
             mixer.SetFloat("VoiceVolume", effectsSetting + tuning.VoiceDipEffects * voiceDip);
-            mixer.SetFloat("AmbienceVolume", effectsSetting + tuning.VoiceDipAmbience * voiceDip);
+            mixer.SetFloat("AmbienceVolume", Mathf.Max(-80f, effectsSetting + tuning.VoiceDipAmbience * voiceDip + decibels(1f - ambienceHush)));
+        }
+
+        /// <summary>
+        /// Silences music and ambience (0 = as they are, 1 = silent) on the volume buses, like the voice's dip; effects
+        /// and the voice are not touched. A cleared level (VantageMusic) drives it: both out, the ambience back, the
+        /// music back once the player heads on.
+        /// </summary>
+        public static void SetHush(float music, float ambience)
+        {
+            musicHush = Mathf.Clamp01(music);
+            ambienceHush = Mathf.Clamp01(ambience);
+            if (Instance != null && Instance.Mixer != null) dip();
         }
 
         private static float decibels(float volume) => 20f * Mathf.Log10(Mathf.Max(volume, 0.0001f));
@@ -224,12 +242,15 @@ namespace Vantage
         }
 
         /// <summary>
-        /// A cutscene swoosh (CAM_Swoosh) whose peak lands 'toPeak' seconds from now: started early when the peak is
-        /// ahead, or from inside the clip when it is now (Tuning.SwooshPeak says where the clips peak; a pitch other
-        /// than 1 moves the peak, and is allowed for).
+        /// A cutscene swoosh whose peak lands 'toPeak' seconds from now; 'cut': a hard cut (short tail), else a camera
+        /// move (longer tail). With Tuning.ProceduralSwoosh (default) it is made for the moment by VantageWhoosh: it
+        /// builds up over the time left (at most Tuning.WhooshRise, started later when the peak is further away).
+        /// Otherwise a CAM_Swoosh clip, started early when the peak is ahead, or from inside the clip when it is now
+        /// (Tuning.SwooshPeak says where the clips peak; a pitch other than 1 moves the peak, and is allowed for).
         /// </summary>
-        public static AudioSource Swoosh(float toPeak = 0f, float volume = 1f)
+        public static AudioSource Swoosh(float toPeak = 0f, float volume = 1f, bool cut = false)
         {
+            if (Tuning.ProceduralSwoosh && Instance != null) return Instance.madeSwoosh(Mathf.Max(0f, toPeak), volume, cut);
             var source = Play2D(VantageSounds.CamSwoosh);
             if (source == null || source.clip == null) return source;
             source.volume *= volume;
@@ -237,11 +258,63 @@ namespace Vantage
             var lead = Tuning.SwooshPeak / pitch - toPeak;   // real seconds of the clip already past now
             if (lead > 0f) source.time = Mathf.Min(lead * pitch, source.clip.length - 0.05f);
             else { source.Stop(); source.PlayDelayed(-lead); }
+            swooshSide = -swooshSide;
+            if (Instance != null) Instance.StartCoroutine(Instance.flyBy(source, source.clip, Time.time + toPeak, swooshSide));
             return source;
         }
 
+        private static float swooshSide = 1f;
+        private int swooshSeed;
+
+        private AudioSource madeSwoosh(float toPeak, float volume, bool cut)
+        {
+            count(VantageSounds.CamSwoosh);
+            var tuning = Tuning;
+            var rise = Mathf.Clamp(toPeak, 0.06f, tuning.WhooshRise);
+            swooshSide = -swooshSide;
+            var clip = VantageWhoosh.Make(rise, cut ? tuning.WhooshFallCut : tuning.WhooshFallMove, cut, swooshSide, ++swooshSeed * 7919);
+            var e = Bank != null ? Bank.Find(VantageSounds.CamSwoosh) : null;
+            var source = free();
+            setup(source, e, true);
+            source.pitch = 1f;   // the pitch sweep is in the sound; a pitch would move its peak
+            source.volume = (e != null ? e.Volume : 1f) * tuning.WhooshVolume * volume;
+            source.transform.position = transform.position;
+            source.clip = clip;
+            source.loop = false;
+            source.PlayDelayed(Mathf.Max(0f, toPeak - rise));
+            StartCoroutine(dropClip(source, clip, toPeak - rise + clip.length + 0.5f));
+            return source;
+        }
+
+        /// <summary>A made clip is freed once it has played (a new one is built for every swoosh).</summary>
+        private static IEnumerator dropClip(AudioSource source, AudioClip clip, float after)
+        {
+            yield return new WaitForSeconds(after);
+            if (source != null && source.clip == clip) { source.Stop(); source.clip = null; }
+            Destroy(clip);
+        }
+
+        /// <summary>
+        /// A swoosh passes the camera (2026-12-02, the professor: they were plain, the move should be felt): it travels
+        /// from one side of the stereo field to the other through its peak (Tuning.SwooshPan, over SwooshSweep before
+        /// and after it) and glides down in pitch like something flying past (SwooshDoppler). Every swoosh comes from the
+        /// other side than the one before.
+        /// </summary>
+        private IEnumerator flyBy(AudioSource source, AudioClip clip, float peakAt, float side)
+        {
+            var tuning = Tuning;
+            var sweep = Mathf.Max(0.05f, tuning.SwooshSweep);
+            while (source != null && source.clip == clip && (source.isPlaying || Time.time < peakAt))
+            {
+                var x = Mathf.Clamp((Time.time - peakAt) / sweep, -1f, 1f);
+                source.panStereo = x * tuning.SwooshPan * side;
+                source.pitch = 1f - x * tuning.SwooshDoppler;
+                yield return null;
+            }
+        }
+
         /// <summary>The swoosh for a hard cut 'toCut' seconds from now (peak on the cut, plus Tuning.SwooshCutOffset).</summary>
-        public static AudioSource SwooshCut(float toCut, float volume = 1f) => Swoosh(Mathf.Max(0f, toCut + Tuning.SwooshCutOffset), volume);
+        public static AudioSource SwooshCut(float toCut, float volume = 1f) => Swoosh(Mathf.Max(0f, toCut + Tuning.SwooshCutOffset), volume, true);
 
         /// <summary>The swoosh for a camera move starting 'toStart' seconds from now (peak Tuning.SwooshMovePeakAt into it).</summary>
         public static AudioSource SwooshMove(float toStart, float volume = 1f) => Swoosh(Mathf.Max(0f, toStart + Tuning.SwooshMovePeakAt), volume);
@@ -351,6 +424,7 @@ namespace Vantage
             source.minDistance = e != null ? e.MinDistance : 2f;
             source.maxDistance = e != null ? e.MaxDistance : 40f;
             source.dopplerLevel = 0.5f;
+            source.panStereo = 0f;   // a swoosh's fly-by leaves its pan behind on the pool source
             source.outputAudioMixerGroup = group(e != null ? e.Group : "SFX");
         }
 

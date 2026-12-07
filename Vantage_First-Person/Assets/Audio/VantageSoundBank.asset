@@ -300,7 +300,7 @@ MonoBehaviour:
   - Name: MUS_Explore
     Clips:
     - {fileID: 8300000, guid: 3e072cd6a7389084d97d38e721f25583, type: 3}
-    Volume: 0.05
+    Volume: 0.065
     Pitch: {x: 1, y: 1}
     Spatial: 0
     MinDistance: 1
@@ -310,7 +310,7 @@ MonoBehaviour:
   - Name: MUS_Combat
     Clips:
     - {fileID: 8300000, guid: 4adb7b41f188441489bdbce7710611ab, type: 3}
-    Volume: 0.05
+    Volume: 0.065
     Pitch: {x: 1, y: 1}
     Spatial: 0
     MinDistance: 1
@@ -350,7 +350,7 @@ MonoBehaviour:
   - Name: MUS_Menu
     Clips:
     - {fileID: 8300000, guid: f073ae0e953ecec42886324e453abb06, type: 3}
-    Volume: 0.269
+    Volume: 0.22
     Pitch: {x: 1, y: 1}
     Spatial: 0
     MinDistance: 1
@@ -601,6 +601,24 @@ MonoBehaviour:
     MaxDistance: 50
     Loop: 0
     Group: SFX
+  - Name: CAM_Impact
+    Clips: []
+    Volume: 0.3
+    Pitch: {x: 1, y: 1}
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 50
+    Loop: 0
+    Group: SFX
+  - Name: ROBOT_Wake
+    Clips: []
+    Volume: 0.85
+    Pitch: {x: 1, y: 1}
+    Spatial: 1
+    MinDistance: 5
+    MaxDistance: 60
+    Loop: 0
+    Group: SFX
   - Name: GATE_Open
     Clips:
     - {fileID: 8300000, guid: ffa95f0b45d24e14a83cdfe9ecd688de, type: 3}
@@ -728,15 +746,24 @@ MonoBehaviour:
     WarningCallVolume: 0.9
     SentryRadioDistance: {x: 2, y: 25}
     SentryRadioVolume: 0.25
-    VoiceLoudness: -17
-    VoiceDipMusic: -9
-    VoiceDipEffects: -7
-    VoiceDipAmbience: -7
+    VoiceLoudness: -21
+    VoiceDipMusic: -6
+    VoiceDipEffects: -4
+    VoiceDipAmbience: -5
     SwooshPeak: 0.6
     SwooshCutOffset: 0
     SwooshMovePeakAt: 0.6
     SwooshSoftVolume: 0.55
+    SwooshPan: 0.8
+    SwooshDoppler: 0.06
+    SwooshSweep: 0.5
     CinematicReach: 5
     SirenFade: 1.5
+    SirenSettleAfter: 6
+    SirenSettleTime: 15
+    SirenSettleVolume: 0.35
+    ClearSilenceFade: 0.4
+    ClearSilence: 2.5
+    ClearReturn: 2
     RevealFade: 2.5
     MenuRotorFade: 1

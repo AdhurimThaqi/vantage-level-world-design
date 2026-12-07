@@ -68,11 +68,11 @@ namespace Vantage
 
         [Header("The player character's voice (VO_Guide)")]
         [Tooltip("Loudness every line is brought to (LUFS): higher is louder. Guns are about -18.")]
-        [Range(-30f, -10f)] public float VoiceLoudness = -17f;
+        [Range(-30f, -10f)] public float VoiceLoudness = -21f;
         [Tooltip("How far music, effects (with the soldiers' shouts) and ambience go down under a line (dB).")]
-        [Range(-30f, 0f)] public float VoiceDipMusic = -9f;
-        [Range(-30f, 0f)] public float VoiceDipEffects = -7f;
-        [Range(-30f, 0f)] public float VoiceDipAmbience = -7f;
+        [Range(-30f, 0f)] public float VoiceDipMusic = -6f;
+        [Range(-30f, 0f)] public float VoiceDipEffects = -4f;
+        [Range(-30f, 0f)] public float VoiceDipAmbience = -5f;
 
         [Header("Cutscenes")]
         [Tooltip("Seconds into each CAM_Swoosh clip where its peak sits: a swoosh starts this long before its camera cut.")]
@@ -83,11 +83,57 @@ namespace Vantage
         [Min(0f)] public float SwooshMovePeakAt = 0.6f;
         [Tooltip("Volume of the swooshes on the intro's climb moves (the hard cuts play at full volume).")]
         [Range(0f, 1f)] public float SwooshSoftVolume = 0.55f;
+        [Tooltip("A swoosh flies through the stereo field like a fly-by (2026-12-02, the professor: the swooshes were plain): how far left and right it goes (0 = centre, 1 = full).")]
+        [Range(0f, 1f)] public float SwooshPan = 0.8f;
+        [Tooltip("Pitch glide through a swoosh, like something passing the camera: up before the peak, down after it.")]
+        [Range(0f, 0.2f)] public float SwooshDoppler = 0.06f;
+        [Tooltip("Seconds before and after the peak over which the swoosh travels.")]
+        [Min(0.05f)] public float SwooshSweep = 0.5f;
+        [Tooltip("Swooshes made in code (VantageWhoosh, 2026-12-07): each one is built for its moment, its peak exactly on the cut or the move. Off: the CAM_Swoosh clips play as before.")]
+        public bool ProceduralSwoosh = true;
+        [Tooltip("Volume of the swooshes made in code, on top of CAM_Swoosh's Volume.")]
+        [Range(0f, 2f)] public float WhooshVolume = 0.8f;
+        [Tooltip("Longest build-up before a swoosh's peak (seconds); when the peak is nearer, the build-up is shorter.")]
+        [Min(0.05f)] public float WhooshRise = 0.5f;
+        [Tooltip("Tail after the peak: a hard cut (short and bright) ...")]
+        [Min(0.05f)] public float WhooshFallCut = 0.3f;
+        [Tooltip("... and a camera move (longer, it trails off).")]
+        [Min(0.05f)] public float WhooshFallMove = 0.7f;
+        [Tooltip("Pitch of a swoosh where it starts and ends (Hz) ...")]
+        [Min(40f)] public float WhooshLow = 250f;
+        [Tooltip("... and at its peak (Hz). Higher: airier, sharper.")]
+        [Min(100f)] public float WhooshHigh = 2200f;
+        [Tooltip("The low layer that gives a swoosh weight (0 = none).")]
+        [Range(0f, 1f)] public float WhooshBody = 0.5f;
+        [Tooltip("Air past the camera in cutscenes (VantageCameraAir): its volume when the camera moves or turns at full speed; it follows the camera's real motion. 0 = off.")]
+        [Range(0f, 1f)] public float CameraAirVolume = 0.5f;
+        [Tooltip("Camera speed (m/s) that counts as full ...")]
+        [Min(0.1f)] public float CameraAirFullSpeed = 10f;
+        [Tooltip("... and turn (degrees/s).")]
+        [Min(1f)] public float CameraAirFullTurn = 90f;
+        [Tooltip("A camera jump longer than this in one frame is a cut, not a move (metres).")]
+        [Min(0.5f)] public float CameraAirCutDistance = 3f;
         [Tooltip("In a cutscene, footsteps and a body falling carry this many times further (the intro's deserter is heard from the camera).")]
         [Min(1f)] public float CinematicReach = 5f;
 
         [Header("Fades (seconds)")]
         public float SirenFade = 1.5f;
+        [Tooltip("The siren settles under the fight (2026-12-02, the professor: the player must focus on the fight): seconds at full volume, ...")]
+        public float SirenSettleAfter = 6f;
+        [Tooltip("... seconds it takes to go down, ...")]
+        public float SirenSettleTime = 15f;
+        [Tooltip("... and the volume it stays at (fraction of its Sound Board volume).")]
+        [Range(0f, 1f)] public float SirenSettleVolume = 0.35f;
+        [Tooltip("A cleared level: music and ambience fade out in this many seconds, ...")]
+        public float ClearSilenceFade = 0.4f;
+        [Tooltip("... stay silent this long (2026-12-02, the professor: a moment of silence before the mood changes); then the ambience comes back, ...")]
+        public float ClearSilence = 2.5f;
+        [Tooltip("... over this many seconds (the music too, when it returns).")]
+        public float ClearReturn = 2f;
+        [Tooltip("The music stays away until the player heads on (2026-12-07, the user): within this many metres of the stairs up (the guide sound's spot) or already climbing; then the stinger plays and the music comes back.")]
+        [Min(0.5f)] public float ClearStairsReach = 4f;
+        [Tooltip("... or at the latest this many seconds after the clear.")]
+        [Min(0f)] public float ClearMusicWaitMax = 30f;
         [Tooltip("BOSS_Reveal fading out as the fight starts.")]
         public float RevealFade = 2.5f;
         [Tooltip("The title screen helicopter's rotor after Play.")]

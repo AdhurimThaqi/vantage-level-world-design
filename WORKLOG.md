@@ -5,6 +5,46 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-07 (4): Enemy health bars and recoil (Claude session)
+**Asked:** "the health bar indicator can be a little better designed right now its not clear when the soldier goes down sometimes the healthbar still stays improve the design and the functionality also improve the recoil of the aim sight when the player aims and shoots"; "try to finish before 3:30pm"
+**Done:** new `VantageEnemyBar` (bars over enemies' heads, clear kill: flash, collapse, red X, gone in 0.5 s; the old crosshair bar showed the last health for 0.8 s after a kill) and `VantageRecoil` (random up and side kick, rifle build-up, steadier when aiming, eased settle; was a fixed 1.5° up, 0.25° right). Old target bar removed from `VantagePlayerHUD`. CLAUDE.md.
+**Verified:** offline compile 0 errors. Not run.
+**Open:** play: bars readable, kill clear; recoil feel per gun (numbers on the player's VantageRecoil component in Play mode).
+
+## 2026-12-07 (3): The music returns when the player heads to the stairs (Claude session)
+**Asked:** "and its also the silence after you clear each level like it should time somehow the moment when the player goes to the stairs for example u know what i mean?"
+**Done:** `VantageMusic.cleared`: music and ambience fade out (0.4 s), 2.5 s of silence, the ambience returns over 2 s, the music waits until the player is within `Tuning.ClearStairsReach` (4 m) of the stairs up (`VantageGoalSound.Anchor` after a clear) or 1.5 m above where the clear happened (climbing), at most `ClearMusicWaitMax` (30 s); then `STG_Cleared` and the music returns over 2 s. `VantageAudio.Hush` replaced by `SetHush(music, ambience)` (separate bus amounts). The character's line still comes 3 s after the clear, now over the quiet room. CLAUDE.md, concept Revisions.
+**Verified:** offline compile 0 errors. Not run, not heard.
+**Open:** play each clear: silence, ambience back, the line, then walk to the stairs: stinger and music. Is 4 m the right distance (Tuning: Clear Stairs Reach)?
+
+## 2026-12-07 (2): Swooshes made in code, the Reaktor sounds, the new voices (Claude session)
+**Asked:** "I replaced the voice audios. Now the only issue is the swoosh effect … do some procedural creation of swoosh effect instead of using my effects … i also added some reaktor … use them somewhere please i need to finish everything in 2 days"; "make sure you remove or cut the original and it doesnt collide … I will do the testing you dont do anything"
+**Done:**
+- New voices: transcribed with faster-whisper (word times), new cut points and captions in `VantageVoice.cs`, loudness and peaks measured again; tutorial run/jump cards at 6.1 / 9 s of the opening line. Background now 44-70 dB under the voice (was 25-35). `Voice_Guide_Script.md` updated.
+- Swooshes: `VantageWhoosh` (new) builds each swoosh in code, its peak exactly on the cut or move; `VantageCameraAir` (new) air from the camera's motion in cutscenes. `VantageAudio.Swoosh(toPeak, volume, cut)`; the intro and reveal mark hard cuts. `CAM_Swoosh` clips and the intro's `Whoosh` slot no longer play while `ProceduralSwoosh` is on (no doubling). Tuning fields `ProceduralSwoosh`, `Whoosh*`, `CameraAir*`.
+- Reaktor: `03-Reaktor 1-2` (two takes of a hit) cut into `CAM_Impact_01/02`, `12-Reaktor Master Record` into `ROBOT_Wake_01` (48 kHz, short fade at the end, no level change); originals moved to `Audio_Production/Renders/` (out of Assets, metas removed). `CAM_Impact` on the intro's cut to the body and the boss reveal's cut to the arc; `ROBOT_Wake` on the L3 robot's first alert (seen or shot). New events in `VantageSounds`, the Sound Board's Where table, the setup defaults, and the bank (Volume 0.3 / 0.85, clips empty until Refresh; Unity closed, backup in scratch `bk/`).
+- Docs: CLAUDE.md, concept Revisions, Voice_Guide_Script.md.
+**Verified:** offline compile 0 errors. Not run in Unity, not heard (the user tests).
+**Open:** run Vantage → Audio → Refresh Sound Bank (fills `CAM_Impact`, `ROBOT_Wake`, imports the new voice files); listen to the intro and boss reveal swooshes and air (Tuning tab: Whoosh Volume, Camera Air Volume, Whoosh High), the hits, the robot's wake, each voice part starting and ending on a word. The Audio Document still describes the swooshes as clips.
+
+## 2026-12-07: Voice text for new recordings, and which file is noisiest (Claude session)
+**Asked:** "Can you give me the text please. I dont want to invent anything new" / "where was the noise the most noticable i think it was the first narration? the others were fine? can u tell"
+**Done:** gave the nine scripts from the subtitles in `VantageVoice.cs`. Measured the background between the words of every `VO_Guide_*` file (ffmpeg + numpy, scratch `noise.py`/`noise2.py`): all have about the same floor, -44 to -49 dB, 25-35 dB under the speech, mostly low rumble under 200 Hz. Smallest gap: Helipad 24.7, Level3 25.5, Level2 25.8 (Level2 also gets the biggest raise in game, +4.7 dB). Start 29.3 dB (middle), but it is the longest with the most pauses (3.2 s) and plays over the quiet outside bed. No files changed.
+**Verified:** measurements only; not listened to.
+**Open:** the user regenerates the voices in ElevenLabs; then measure the new cut points and loudness/peak for `VantageVoice.cs`.
+
+## 2026-12-02 (5): The professor's sound feedback (Claude session)
+**Asked:** "The voices have some sound effects that need to be removed … the voice character is overpowering other voices, lowering the volume a bit … the alaram also needs with the time be heard less … the music in background in main menu … just a tiny bit lower it and the background music in normal lvls a bit increase it. The swoosh are a bit plain … need to be a bit spacial … when you finish the level maybe a 2=3 seconds of silence … Please try to fix these"
+**Done:**
+- Voice: the "effect" was most likely our own soft limiter: lines were raised up to +9.7 dB to -17 LUFS and the louder words were bent. `VantageVoiceGain` is a plain gain now; `VantageVoice` raises a line at most to 1 dB under its true peak (new `Peak` table, measured). `VoiceLoudness` -17 -> -21, dips music -9 -> -6, effects -7 -> -4, ambience -7 -> -5. `AfterClear` 1.5 -> 3 s (after the silence).
+- Siren settles: full for 6 s, then down to 0.35 over 15 s (`VantageAlarm`, tuning `SirenSettle*`).
+- Bank: `MUS_Menu` 0.269 -> 0.22, `MUS_Explore` and `MUS_Combat` 0.05 -> 0.065.
+- Swoosh fly-by: `VantageAudio.flyBy` pans each swoosh across (0.8) around its peak with a 6 % pitch glide, sides alternate. No new sound made. The pool resets `panStereo`.
+- Level clear: `VantageAudio.Hush` (music and ambience buses fade out 0.4 s, 2.5 s silence, back over 2 s), the `STG_Cleared` stinger after the silence (`VantageMusic.cleared`).
+- Docs: CLAUDE.md, Loudness_Targets.md, Voice_Guide_Script.md, concept Revisions, Audio Document (5 iteration rows, voice and music text, date) docx and pdf made again. Bank asset edited as text with Unity closed (copy in scratch `bk/`).
+**Verified:** offline compile 0 errors. Not played or heard.
+**Open:** listen: the voice (does any effect remain? then it is in the ElevenLabs files themselves), the siren settling, a level clear's silence, the swooshes in the intro and boss reveal, menu and level music. All numbers are in the Sound Board's Tuning tab. The Sound Walk page still shows the old music levels.
+
 ## 2026-12-02 (4): Sound hand-in folder (Claude session)
 **Asked:** "i dont need to send the reaper files or smth like that right?"; "make sure everything i need to hand-in is in the folder Sound-design-desc"
 **Done:** the user chose documents only (no copy of the 87 audio files). Removed the superseded `VANTAGE_Sound_Design_Update_DRAFT.md` from `PaperDocumentation-/Sound-design-desc/` (in git history, copy in scratch `bk/`). The folder now holds the Audio Document (docx, pdf), the Sound Walk page and the Nov 2 proposal. No REAPER project (.rpp) exists anywhere in the workspace.

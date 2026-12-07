@@ -217,6 +217,13 @@ namespace Vantage
             nextCharge = Mathf.Max(nextCharge, Time.time + ChargeInterval * 0.5f);
         }
 
+        /// <summary>Alerted; the L3 robot powers up audibly the first time (ROBOT_Wake; the boss has its reveal).</summary>
+        private void wake()
+        {
+            if (!alerted && !IsBoss) VantageAudio.Play(VantageSounds.RobotWake, Eye != null ? Eye.transform.position : transform.position);
+            alerted = true;
+        }
+
         /// <summary>The eye's glow, 0..1 (the boss reveal flares it when the machine roars).</summary>
         public void Glow(float amount) => setEye(amount);
 
@@ -232,7 +239,7 @@ namespace Vantage
             canSee = to.sqrMagnitude < EngageRange * EngageRange
                       && (!Physics.Linecast(eye, aim, out var hit, VantagePhysics.Sight, QueryTriggerInteraction.Ignore)
                           || hit.transform.IsChildOf(player.transform));
-            if (canSee) { alerted = true; lastKnown = player.transform.position; }
+            if (canSee) { wake(); lastKnown = player.transform.position; }
             if (agent == null || !agent.isOnNavMesh || chargeLeft > 0) return;
             // Walks up to firing range of where the player was last seen; stands still while it has them in sight.
             agent.isStopped = !alerted || (canSee && to.magnitude < EngageRange * 0.6f);
@@ -416,7 +423,7 @@ namespace Vantage
             if (attacker != null && attacker.Side == VantageTowerLevels.EnemySide) return;
             if (attacker != null)
             {
-                alerted = true;
+                wake();
                 lastKnown = attacker.transform.position;
             }
             var explosion = hit.Type == HitType.Explosion;

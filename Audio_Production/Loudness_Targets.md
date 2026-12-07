@@ -17,9 +17,9 @@ Short one-shots (under 0.4 s: guns, footsteps, jump) have no integrated loudness
 
 | Sound | Files | File loudness | True peak | Volume before | Volume now | In game | Render target | Note |
 |---|---|---|---|---|---|---|---|---|
-| `MUS_Explore` | 1 | -13.7 | -0.1 *clips* | 0.03 | 0.05 | -39.7 | keep | your choice: very quiet under the ambience |
-| `MUS_Combat` | 1 | -13.0 | 0.9 *clips* | 0.05 | 0.05 | -39.0 | keep | your choice: very quiet under the ambience |
-| `MUS_Menu` | 1 | -13.6 | 0.1 *clips* | 0.3 | 0.269 | -25.0 | master as is (-14) |  |
+| `MUS_Explore` | 1 | -13.7 | -0.1 *clips* | 0.03 | 0.065 | -37.4 | keep | your choice: quiet under the ambience; raised 2 Dec (professor) |
+| `MUS_Combat` | 1 | -13.0 | 0.9 *clips* | 0.05 | 0.065 | -36.7 | keep | your choice: quiet under the ambience; raised 2 Dec (professor) |
+| `MUS_Menu` | 1 | -13.6 | 0.1 *clips* | 0.3 | 0.22 | -26.8 | master as is (-14) | lowered 2 Dec (professor) |
 | `MUS_Intro` | 1 | -12.6 | 0.6 *clips* | 0.25 | 0.24 | -25.0 | master as is (-14) |  |
 | `MUS_BossFight` | 1 | -12.6 | 0.1 *clips* | 0.2 | 0.24 | -25.0 | master as is (-14) |  |
 | `MUS_End` | 1 | -11.7 | 0.2 *clips* | 0.2 | 0.216 | -25.0 | master as is (-14) |  |
@@ -89,7 +89,7 @@ Short one-shots (under 0.4 s: guns, footsteps, jump) have no integrated loudness
 
 | Sound | Files | File loudness | True peak | Volume before | Volume now | In game | Render target | Note |
 |---|---|---|---|---|---|---|---|---|
-| `ALARM_Siren` | 1 | -21.0 | -13.8 | 0.5 | 0.5 | -27.0 | keep | your choice |
+| `ALARM_Siren` | 1 | -21.0 | -13.8 | 0.5 | 0.5 | -27.0 | keep | your choice; settles to 0.35 of it after 6 + 15 s (2 Dec) |
 | `ROBOT_Servo` | 1 | -10.2 | 0.6 *clips* | 1 | 0.129 | -28.0 | -28 | loops while the robot walks |
 | `DRONE_Hum` | 1 | -22.6 | -12.0 | 0 | 0.02 | - | keep | you muted it (0) |
 | `HELI_Rotor` | 1 | -17.1 | -1.2 | 1 | 0.569 | -22.0 | -22 |  |

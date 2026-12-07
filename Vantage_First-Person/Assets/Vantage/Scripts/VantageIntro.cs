@@ -84,7 +84,8 @@ namespace Vantage
         private bool walking, killed;
         private VantageLetterbox overlay;
         // The swooshes (2026-11-23): each (cut time, volume), its peak on the cut; built once the deserter is placed.
-        private System.Collections.Generic.List<(float at, float volume)> swooshTimes;
+        private System.Collections.Generic.List<(float at, float volume, bool cut)> swooshTimes;
+        private bool impacted;
         private int nextSwoosh;
 
         private void Awake() => Instance = this;
@@ -351,7 +352,7 @@ namespace Vantage
             VantageCinematic.End();
             // Skipped: one swoosh into the player's camera (played out, the last scheduled one already covers it).
             if (skipped) VantageAudio.SwooshCut(0f);
-            if (Whoosh != null && cam != null && !VantageAudio.Has(VantageSounds.CamSwoosh)) VantageAudio.PlayClip(Whoosh, cam.transform.position, "SFX");
+            if (Whoosh != null && cam != null && !VantageAudio.Tuning.ProceduralSwoosh && !VantageAudio.Has(VantageSounds.CamSwoosh))VantageAudio.PlayClip(Whoosh, cam.transform.position, "SFX");
             overlay?.Destroy();
             overlay = null;
             Finished?.Invoke(skipped, endedAt);
@@ -371,21 +372,23 @@ namespace Vantage
                 var soft = tuning.SwooshSoftVolume;
                 float cut(float at) => at + tuning.SwooshCutOffset;
                 float move(float start) => start + tuning.SwooshMovePeakAt;
-                swooshTimes = new System.Collections.Generic.List<(float at, float volume)>();
-                if (fromMenu) swooshTimes.Add((move(0f), soft));
-                swooshTimes.Add((move(Shot1), soft));   // the swing toward the deserter (2026-11-25: it had none)
-                if (Deserter != null) { swooshTimes.Add((cut(SentryCut), 1f)); swooshTimes.Add((cut(BodyCut), 1f)); }
-                for (int i = 0; i < 4; i++) swooshTimes.Add((move(ShotDeserter + i * Beat), soft));
-                swooshTimes.Add((move(ShotClimb), soft));
-                swooshTimes.Add((move(ShotPistol), 1f));
+                swooshTimes = new System.Collections.Generic.List<(float at, float volume, bool cut)>();
+                if (fromMenu) swooshTimes.Add((move(0f), soft, false));
+                swooshTimes.Add((move(Shot1), soft, false));   // the swing toward the deserter (2026-11-25: it had none)
+                if (Deserter != null) { swooshTimes.Add((cut(SentryCut), 1f, true)); swooshTimes.Add((cut(BodyCut), 1f, true)); }
+                for (int i = 0; i < 4; i++) swooshTimes.Add((move(ShotDeserter + i * Beat), soft, false));
+                swooshTimes.Add((move(ShotClimb), soft, false));
+                swooshTimes.Add((move(ShotPistol), 1f, false));
                 swooshTimes.Sort((a, b) => a.at.CompareTo(b.at));
             }
+            // The hit on the cut to the deserter's body, under "Rule: Stay close to the tower" (CAM_Impact, 2026-12-07).
+            if (!impacted && Deserter != null && t >= BodyCut) { impacted = true; VantageAudio.Play2D(VantageSounds.CamImpact); }
             // Started SwooshPeak ahead of its peak (from inside the clip when that is already past).
             var peak = VantageAudio.Tuning.SwooshPeak;
             while (nextSwoosh < swooshTimes.Count && t >= swooshTimes[nextSwoosh].at - peak)
             {
                 var s = swooshTimes[nextSwoosh++];
-                VantageAudio.Swoosh(Mathf.Max(0f, s.at - t), s.volume);
+                VantageAudio.Swoosh(Mathf.Max(0f, s.at - t), s.volume, s.cut);
             }
         }
 

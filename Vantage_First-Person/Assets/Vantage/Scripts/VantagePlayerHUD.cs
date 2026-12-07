@@ -12,7 +12,7 @@ namespace Vantage
     ///   health regenerates);
     /// - bottom-right: weapon, loaded rounds and reserve;
     /// - top-centre: level, its name and one pip per enemy on the level (dark when killed);
-    /// - centre: the aimed-at enemy's health, a kill marker, pickup notices and messages, a level-cleared banner and
+    /// - centre: a kill marker (enemy health: VantageEnemyBar, over their heads), pickup notices and messages, a level-cleared banner and
     ///   the "[E]" prompt of whatever console the player stands at;
     /// - top-centre under the level: the goal of the moment (find a weapon, lockdown, reach the helipad …) and the
     ///   coins found, once there is one;
@@ -41,21 +41,19 @@ namespace Vantage
 
         /// <summary>The ring warning ("sentries above") is on screen.</summary>
         public bool WarningVisible { get; private set; }
-        private Image hpFill, hpTrail, regenCap, targetFill, targetTrail, flash, vignette, deathBackground;
+        private Image hpFill, hpTrail, regenCap, flash, vignette, deathBackground;
         private string shownPrompt, shownHint;
         private int shownCoins = -1;
         private float wonAt = -1f;
-        private RectTransform kill, target;
+        private RectTransform kill;
         private readonly Image[] pips = new Image[MaxPips];
 
-        private float trail = 1f, targetTrailValue = 1f;
-        private float noticeUntil = -1f, bannerAt = -10f, killAt = -10f, targetSeen = -10f, deathTime = -1f;
+        private float trail = 1f;
+        private float noticeUntil = -1f, bannerAt = -10f, killAt = -10f, deathTime = -1f;
 
         // Last values written, so strings are only built when something changed (no garbage every frame).
         private int shownHp = int.MinValue, shownLoaded = int.MinValue, shownReserve = int.MinValue, shownLevel = -2, levelTotal;
         private BaseGun shownGun;
-        private GameObject targetObject;
-        private CharacterHealth targetHealth;
         private VantageTowerLevels levels;
 
         #region Life cycle
@@ -158,7 +156,6 @@ namespace Vantage
                 updateHealth();
                 updateWeapon();
                 updateLevel();
-                updateTarget();
                 updateCentre();
                 updatePromptAndCoins();
             }
@@ -339,31 +336,6 @@ namespace Vantage
             }
         }
 
-        /// <summary>A small health bar under the crosshair for the enemy the player is aiming at.</summary>
-        private void updateTarget()
-        {
-            var target = motor != null ? motor.AskForTarget() : null;
-            if (target != null && target != targetObject)
-            {
-                targetObject = target;
-                var actor = target.GetComponent<BaseActor>();
-                targetHealth = actor != null && player != null && actor.Side != player.Side ? CharacterHealth.Get(target) : null;
-                targetTrailValue = 1f;
-            }
-
-            if (target != null && targetHealth != null && targetHealth.Health > 0)
-            {
-                targetSeen = Time.time;
-                var fraction = Mathf.Clamp01(targetHealth.Health / Mathf.Max(1f, targetHealth.MaxHealth));
-                targetFill.fillAmount = fraction;
-                targetTrailValue = Mathf.MoveTowards(Mathf.Max(targetTrailValue, fraction), fraction, Time.deltaTime * 0.8f);
-                targetTrail.fillAmount = targetTrailValue;
-            }
-            var alpha = Mathf.Clamp01(1f - (Time.time - targetSeen - 0.8f) / 0.3f);
-            this.target.gameObject.SetActive(alpha > 0f);
-            this.target.localScale = new Vector3(1f, alpha, 1f);
-        }
-
         private void updateCentre()
         {
             // Kill marker: a quick X at the crosshair.
@@ -437,6 +409,10 @@ namespace Vantage
             var bossBar = GetComponent<VantageBossBar>();
             if (bossBar == null) bossBar = gameObject.AddComponent<VantageBossBar>();
             bossBar.Build(hud);
+            // Health bars over the enemies being fought (2026-12-07; replaced the bar under the crosshair).
+            var enemyBar = GetComponent<VantageEnemyBar>();
+            if (enemyBar == null) enemyBar = gameObject.AddComponent<VantageEnemyBar>();
+            enemyBar.Build(hud);
 
             if (GetComponent<VantageVoice>() == null) gameObject.AddComponent<VantageVoice>();
             // The objective, the tutorial card, the medkit and grenade markers (2026-11-30).
@@ -488,8 +464,6 @@ namespace Vantage
 
             // Centre.
             var c = new Vector2(0.5f, 0.5f);
-            target = VantageUI.Rect("Target", hud, c, new Vector2(0, -46), new Vector2(110, 4));
-            targetFill = VantageUI.Bar(target, "Target Health", c, Vector2.zero, new Vector2(110, 4), Danger, out targetTrail);
             kill = VantageUI.Rect("Kill Marker", hud, c, Vector2.zero, new Vector2(30, 30));
             foreach (var angle in new[] { 45f, -45f })
                 VantageUI.Image(VantageUI.Rect("Stroke", kill, c, Vector2.zero, new Vector2(3, 30)), Danger, VantageUI.Pixel).rectTransform.localEulerAngles = new Vector3(0, 0, angle);

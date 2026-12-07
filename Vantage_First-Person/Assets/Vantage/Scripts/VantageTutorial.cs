@@ -94,8 +94,8 @@ namespace Vantage
                 new Lesson { Id = "move", Rows = new[] { "W A S D", "Move", "Mouse", "Look around" },
                     When = () => true, Done = () => walked > 6f },
                 // These two follow the character's opening line ("... hold SHIFT to sprint. What about jumping?").
-                new Lesson { Id = "run", Rows = new[] { "Left shift", "Run" }, When = () => said(6.3f), Done = () => ran > 1f, Seconds = 8f },
-                new Lesson { Id = "jump", Rows = new[] { "Space", "Jump" }, When = () => said(8.7f), Done = () => jumped, Seconds = 8f },
+                new Lesson { Id = "run", Rows = new[] { "Left shift", "Run" }, When = () => said(6.1f), Done = () => ran > 1f, Seconds = 8f },
+                new Lesson { Id = "jump", Rows = new[] { "Space", "Jump" }, When = () => said(9f), Done = () => jumped, Seconds = 8f },
                 new Lesson { Id = "shoot", Rows = new[] { "Right mouse", "Hold to aim", "Left mouse", "Shoot" },
                     When = armed, Done = () => aimed > 0.5f && shot },
                 new Lesson { Id = "reload", Rows = new[] { "R", "Reload" },
