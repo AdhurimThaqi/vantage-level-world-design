@@ -329,11 +329,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   IsBoss: 0
   RifleOnly: 1
-  MaxHealth: 600
+  MaxHealth: 612
   Speed: 1.6
   EngageRange: 25
   ThinkInterval: 0.2
-  Damage: 9
+  Damage: 9.18
   BurstShots: 3
   BurstSpacing: 0.12
   WindUp: 0.8
@@ -344,7 +344,7 @@ MonoBehaviour:
   ChargeWindUp: 1
   ChargeDistance: 8
   ChargeSpeed: 9
-  ChargeDamage: 25
+  ChargeDamage: 25.5
   Model: {fileID: 6408700560012056397}
   Animator: {fileID: 6408700559059380424}
   Muzzle: {fileID: 3483405086877494173}

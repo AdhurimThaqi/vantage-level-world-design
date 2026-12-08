@@ -5,6 +5,18 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-08 (2): Camera air removed, robot and boss +2 % (Claude session)
+**Asked:** "the effects are good i just dont like the one that is like wind remove that completely and leave the rest. Also maybe make the robot and the mech 2% stronger"
+**Done:** `VantageCameraAir.cs` (+ meta) deleted, its child in `VantageAudio.Awake` and the `CameraAir*` tuning fields removed; swooshes and impacts unchanged. L3 robot (`HeavyRobot.prefab`) health 600 → 612, damage 9 → 9.18, charge 25 → 25.5; boss (`Boss.prefab`, the ISO Mech) 1750 → 1785, 12 → 12.24, charge 25 → 25.5; `VantagePlaceholders` defaults to match. Prefabs edited as text with Unity closed. CLAUDE.md.
+**Verified:** offline compile, no C# errors. Not played.
+**Open:** listen to the intro and boss reveal without the air; feel of the two fights.
+
+## 2026-12-08: Fewer swooshes, each different (Claude session)
+**Asked:** "the swooshes are well but overused please use them where its necessary and dont repeat the same swooshes"
+**Done:** intro 10 → 4 swooshes (Play, the sentry cut, the start of the climb, the hand-back; the body cut keeps only `CAM_Impact`, the swing to the deserter, the other climb stops and the pistol move are left to the camera air); boss reveal 3 → 2 (into it and back to the player; the arc cut keeps only the impact); extraction 1 unchanged. `VantageWhoosh` gives every swoosh its own character from its seed (pitch range, sharpness, speed-up, tail, low weight, a flutter on about half), new tuning `WhooshVariety` (0.7). CLAUDE.md.
+**Verified:** offline compile, no C# errors (one unrelated VS Code build-extension error). Not heard.
+**Open:** listen to the intro and boss reveal: enough swooshes? do they differ? (Tuning: Whoosh Variety, Camera Air Volume).
+
 ## 2026-12-07 (4): Enemy health bars and recoil (Claude session)
 **Asked:** "the health bar indicator can be a little better designed right now its not clear when the soldier goes down sometimes the healthbar still stays improve the design and the functionality also improve the recoil of the aim sight when the player aims and shoots"; "try to finish before 3:30pm"
 **Done:** new `VantageEnemyBar` (bars over enemies' heads, clear kill: flash, collapse, red X, gone in 0.5 s; the old crosshair bar showed the last health for 0.8 s after a kill) and `VantageRecoil` (random up and side kick, rifle build-up, steadier when aiming, eased settle; was a fixed 1.5° up, 0.25° right). Old target bar removed from `VantagePlayerHUD`. CLAUDE.md.

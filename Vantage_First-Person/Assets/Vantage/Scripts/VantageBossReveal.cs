@@ -86,13 +86,13 @@ namespace Vantage
             sound = VantageAudio.PlayLoop(VantageSounds.BossReveal, null);
             if (sound != null) sound.loop = false;
             VantageAudio.SwooshCut(0f);   // into the cutscene: the cut is now
-            swooshArc = swooshBack = impacted = false;
+            swooshBack = impacted = false;
             startTime = Time.time;
             playing = true;
             Debug.Log($"[Vantage] Boss reveal: {height:0.0} m tall, {radius:0.0} m wide.");
         }
 
-        private bool swooshArc, swooshBack, impacted;
+        private bool swooshBack, impacted;
 
         private void Update()
         {
@@ -100,10 +100,9 @@ namespace Vantage
             var t = Elapsed;
             if (boss == null || boss.IsDead || VantageEvents.ActivePlayer() == null || t >= Length) { finish(); return; }
             if (t >= SkipAfter && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Escape))) { finish(); return; }
-            // The cut to the arc (peak on the cut) and the move back to the player (peak SwooshMovePeakAt into it).
+            // The cut to the arc has the impact only (2026-12-08, the user: fewer swooshes); a swoosh on the move back
+            // to the player (peak SwooshMovePeakAt into it).
             var tuning = VantageAudio.Tuning;
-            var arcPeak = ShotLow + tuning.SwooshCutOffset;
-            if (!swooshArc && t >= arcPeak - tuning.SwooshPeak) { swooshArc = true; VantageAudio.Swoosh(Mathf.Max(0f, arcPeak - t), 1f, true); }
             // The hit on the cut to the arc, just before the roar (CAM_Impact, 2026-12-07).
             if (!impacted && t >= ShotLow) { impacted = true; VantageAudio.Play2D(VantageSounds.CamImpact); }
             if (!swooshBack && t >= ShotArc + tuning.SwooshMovePeakAt - tuning.SwooshPeak) { swooshBack = true; VantageAudio.SwooshMove(ShotArc - t, tuning.SwooshSoftVolume); }

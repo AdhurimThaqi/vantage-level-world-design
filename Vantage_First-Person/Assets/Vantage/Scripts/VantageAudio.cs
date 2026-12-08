@@ -59,11 +59,6 @@ namespace Vantage
                 s.playOnAwake = false;
                 pool.Add(s);
             }
-            // Air past the camera in cutscenes, made in code from its motion (VantageCameraAir).
-            var air = new GameObject("Camera Air");
-            air.transform.SetParent(transform, false);
-            air.AddComponent<AudioSource>();
-            air.AddComponent<VantageCameraAir>();
         }
 
         private void Start()

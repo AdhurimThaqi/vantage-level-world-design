@@ -602,7 +602,9 @@ MonoBehaviour:
     Loop: 0
     Group: SFX
   - Name: CAM_Impact
-    Clips: []
+    Clips:
+    - {fileID: 8300000, guid: 96fc289dec77247488ff607e9cc97403, type: 3}
+    - {fileID: 8300000, guid: 31223333dc714f44b8f29c50f3ca79fd, type: 3}
     Volume: 0.3
     Pitch: {x: 1, y: 1}
     Spatial: 0
@@ -611,7 +613,8 @@ MonoBehaviour:
     Loop: 0
     Group: SFX
   - Name: ROBOT_Wake
-    Clips: []
+    Clips:
+    - {fileID: 8300000, guid: 44ebdfa6b4ef3ed4d9b63933e58b770d, type: 3}
     Volume: 0.85
     Pitch: {x: 1, y: 1}
     Spatial: 1
@@ -754,9 +757,22 @@ MonoBehaviour:
     SwooshCutOffset: 0
     SwooshMovePeakAt: 0.6
     SwooshSoftVolume: 0.55
-    SwooshPan: 0.8
+    SwooshPan: 0.6
     SwooshDoppler: 0.06
-    SwooshSweep: 0.5
+    SwooshSweep: 0.05
+    ProceduralSwoosh: 1
+    WhooshVolume: 0.8
+    WhooshRise: 0.5
+    WhooshFallCut: 0.3
+    WhooshFallMove: 0.7
+    WhooshLow: 250
+    WhooshHigh: 2200
+    WhooshBody: 0.5
+    WhooshVariety: 0.5
+    CameraAirVolume: 0.5
+    CameraAirFullSpeed: 10
+    CameraAirFullTurn: 90
+    CameraAirCutDistance: 3
     CinematicReach: 5
     SirenFade: 1.5
     SirenSettleAfter: 6
@@ -765,5 +781,7 @@ MonoBehaviour:
     ClearSilenceFade: 0.4
     ClearSilence: 2.5
     ClearReturn: 2
+    ClearStairsReach: 4
+    ClearMusicWaitMax: 30
     RevealFade: 2.5
     MenuRotorFade: 1

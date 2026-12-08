@@ -23,9 +23,19 @@ namespace Vantage
             var data = new float[count * 2];
             var random = new System.Random(seed);
 
-            var low = Mathf.Max(40f, tuning.WhooshLow);
-            var high = Mathf.Max(low * 1.5f, tuning.WhooshHigh * (cut ? 1.2f : 1f));
-            var end = low * 1.4f;
+            // Every swoosh its own character (2026-12-08, the user: don't repeat the same swoosh): pitch range,
+            // sharpness, how it speeds up and trails, its weight and a flutter, all drawn from its seed within
+            // Tuning.WhooshVariety.
+            float vary(float amount) => 1f + ((float)random.NextDouble() * 2f - 1f) * amount * tuning.WhooshVariety;
+            var low = Mathf.Max(40f, tuning.WhooshLow * vary(0.35f));
+            var high = Mathf.Max(low * 1.5f, tuning.WhooshHigh * (cut ? 1.2f : 1f) * vary(0.4f));
+            var end = low * 1.4f * vary(0.3f);
+            var sharp = vary(0.35f);
+            var speedUp = 2.2f * vary(0.3f);
+            var trail = (cut ? 3f : 2f) * vary(0.3f);
+            var bodyGain = tuning.WhooshBody * vary(0.6f);
+            var flutterRate = 6f + (float)random.NextDouble() * 14f;
+            var flutterDepth = random.NextDouble() < 0.5 ? 0f : (float)random.NextDouble() * 0.35f * tuning.WhooshVariety;
             var width = tuning.SwooshPan;
             var left = new Band(); var right = new Band(); var left2 = new Band(); var right2 = new Band(); var body = new Band();
             var peak = 0f;
@@ -37,14 +47,14 @@ namespace Vantage
                 if (t < rise)
                 {
                     var u = t / rise;
-                    envelope = Mathf.Pow(u, 2.2f);                                   // speeding up toward the camera
+                    envelope = Mathf.Pow(u, speedUp);                                   // speeding up toward the camera
                     freq = low * Mathf.Pow(high / low, Mathf.Pow(u, 1.6f));
                     x = u - 1f;
                 }
                 else
                 {
                     var u = Mathf.Clamp01((t - rise) / fall);
-                    envelope = Mathf.Pow(1f - u, cut ? 3f : 2f);                     // a cut is gone at once, a move trails
+                    envelope = Mathf.Pow(1f - u, trail);                     // a cut is gone at once, a move trails
                     freq = high * Mathf.Pow(end / high, Mathf.Pow(u, 0.6f));         // and falls in pitch as it passes
                     x = u;
                 }
@@ -53,10 +63,11 @@ namespace Vantage
                 var shared = noise(random);
                 var a = 0.55f * shared + 0.8f * noise(random);
                 var b = 0.55f * shared + 0.8f * noise(random);
-                var q = cut ? 1.6f : 1.1f;
+                var q = (cut ? 1.6f : 1.1f) * sharp;
+                envelope *= 1f - flutterDepth * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * flutterRate * t));
                 var l = left2.BandPass(left.BandPass(a, freq, q, rate), freq, q, rate);
                 var r = right2.BandPass(right.BandPass(b, freq * 1.03f, q, rate), freq * 1.03f, q, rate);
-                var weight = body.LowPass(shared, Mathf.Min(freq * 0.25f, 260f), rate) * tuning.WhooshBody;
+                var weight = body.LowPass(shared, Mathf.Min(freq * 0.25f, 260f), rate) * bodyGain;
 
                 // Equal-power pan from one side through the middle (at the peak) to the other.
                 var pan = Mathf.Clamp(x, -1f, 1f) * width * side;

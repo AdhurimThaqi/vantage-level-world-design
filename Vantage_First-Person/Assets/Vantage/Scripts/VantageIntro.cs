@@ -359,10 +359,11 @@ namespace Vantage
         }
 
         /// <summary>
-        /// A swoosh on every camera change: the hard cuts (over the sentry's shoulder, to the body) peak on the cut
-        /// (+ Tuning.SwooshCutOffset); the moves (leaving the title screen, the swing toward the deserter, each climb
-        /// move, down to the pistol, into the player's camera) peak Tuning.SwooshMovePeakAt after the move starts.
-        /// Climb and pistol moves are softer. Both values are in the Sound Board's Tuning tab.
+        /// Swooshes only on the big camera changes (2026-12-08, the user: they were overused, ten in 40 s): leaving the
+        /// title screen, the hard cut over the sentry's shoulder (peak on the cut, + Tuning.SwooshCutOffset), the start
+        /// of the climb and the hand-back to the player (peak Tuning.SwooshMovePeakAt into the move). The cut to the
+        /// body has the impact instead; the swing toward the deserter, the other climb stops and the move to the pistol
+        /// are quiet (the camera air was removed on 2026-12-08, the user didn't like its wind).
         /// </summary>
         private void swooshes(float t)
         {
@@ -374,11 +375,9 @@ namespace Vantage
                 float move(float start) => start + tuning.SwooshMovePeakAt;
                 swooshTimes = new System.Collections.Generic.List<(float at, float volume, bool cut)>();
                 if (fromMenu) swooshTimes.Add((move(0f), soft, false));
-                swooshTimes.Add((move(Shot1), soft, false));   // the swing toward the deserter (2026-11-25: it had none)
-                if (Deserter != null) { swooshTimes.Add((cut(SentryCut), 1f, true)); swooshTimes.Add((cut(BodyCut), 1f, true)); }
-                for (int i = 0; i < 4; i++) swooshTimes.Add((move(ShotDeserter + i * Beat), soft, false));
-                swooshTimes.Add((move(ShotClimb), soft, false));
-                swooshTimes.Add((move(ShotPistol), 1f, false));
+                if (Deserter != null) swooshTimes.Add((cut(SentryCut), 1f, true));
+                swooshTimes.Add((move(ShotDeserter), soft, false));   // the climb begins
+                swooshTimes.Add((move(ShotPistol), 1f, false));       // back to the player
                 swooshTimes.Sort((a, b) => a.at.CompareTo(b.at));
             }
             // The hit on the cut to the deserter's body, under "Rule: Stay close to the tower" (CAM_Impact, 2026-12-07).

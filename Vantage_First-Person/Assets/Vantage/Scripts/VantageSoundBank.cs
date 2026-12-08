@@ -105,14 +105,8 @@ namespace Vantage
         [Min(100f)] public float WhooshHigh = 2200f;
         [Tooltip("The low layer that gives a swoosh weight (0 = none).")]
         [Range(0f, 1f)] public float WhooshBody = 0.5f;
-        [Tooltip("Air past the camera in cutscenes (VantageCameraAir): its volume when the camera moves or turns at full speed; it follows the camera's real motion. 0 = off.")]
-        [Range(0f, 1f)] public float CameraAirVolume = 0.5f;
-        [Tooltip("Camera speed (m/s) that counts as full ...")]
-        [Min(0.1f)] public float CameraAirFullSpeed = 10f;
-        [Tooltip("... and turn (degrees/s).")]
-        [Min(1f)] public float CameraAirFullTurn = 90f;
-        [Tooltip("A camera jump longer than this in one frame is a cut, not a move (metres).")]
-        [Min(0.5f)] public float CameraAirCutDistance = 3f;
+        [Tooltip("How different each swoosh is from the last (pitch range, sharpness, weight, flutter); 0 = all alike.")]
+        [Range(0f, 1f)] public float WhooshVariety = 0.7f;
         [Tooltip("In a cutscene, footsteps and a body falling carry this many times further (the intro's deserter is heard from the camera).")]
         [Min(1f)] public float CinematicReach = 5f;
 
