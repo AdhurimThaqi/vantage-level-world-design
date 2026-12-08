@@ -65,7 +65,7 @@ namespace Vantage.EditorTools
             { VantageSounds.DroneFire, "A drone's shot (empty: ROBOT_Fire pitched up)" },
             { VantageSounds.TurretFire, "A turret's shot (empty: ROBOT_Fire pitched down)" },
             { VantageSounds.HeliGun, "The helicopter's cannon firing at the boss (empty: ROBOT_Fire pitched down)" },
-            { VantageSounds.CamSwoosh, "Cutscene camera cuts: the intro (Play, the sentry and body cuts, each climb move, the hand-back), the boss reveal's cuts, the extraction's start; made in code by default (Tuning: Procedural Swoosh, Whoosh *), its peak exactly on the cut; these clips play only with Procedural Swoosh off" },
+            { VantageSounds.CamSwoosh, "Cutscene camera cuts, only the big ones: the intro (Play, the cut over the sentry's shoulder, the start of the climb, the hand-back), the boss reveal (in and back to the player), the extraction's start; each one different; made in code by default (Tuning: Procedural Swoosh, Whoosh *), its peak exactly on the cut; these clips play only with Procedural Swoosh off" },
             { VantageSounds.RobotFire, "The L3 robot's and the boss's shot" },
             { VantageSounds.RobotHit, "A rifle round hitting the robot or boss" },
             { VantageSounds.RobotDeflect, "A pistol round bouncing off the robot" },

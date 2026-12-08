@@ -107,6 +107,9 @@ namespace Vantage
         [Range(0f, 1f)] public float WhooshBody = 0.5f;
         [Tooltip("How different each swoosh is from the last (pitch range, sharpness, weight, flutter); 0 = all alike.")]
         [Range(0f, 1f)] public float WhooshVariety = 0.7f;
+        [Tooltip("The CAM_Impact boom on the intro's camera moves that have no swoosh (the swing to the deserter, the climb "
+                 + "stops, the move up to the helipad), relative to its event volume (2026-12-08, the user).")]
+        [Range(0f, 1f)] public float MoveBoomVolume = 0.6f;
         [Tooltip("In a cutscene, footsteps and a body falling carry this many times further (the intro's deserter is heard from the camera).")]
         [Min(1f)] public float CinematicReach = 5f;
 

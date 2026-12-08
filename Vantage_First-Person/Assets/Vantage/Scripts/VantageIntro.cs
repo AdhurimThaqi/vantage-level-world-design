@@ -86,7 +86,8 @@ namespace Vantage
         // The swooshes (2026-11-23): each (cut time, volume), its peak on the cut; built once the deserter is placed.
         private System.Collections.Generic.List<(float at, float volume, bool cut)> swooshTimes;
         private bool impacted;
-        private int nextSwoosh;
+        private int nextSwoosh, nextBoom;
+        private System.Collections.Generic.List<float> boomTimes;
 
         private void Awake() => Instance = this;
 
@@ -363,7 +364,8 @@ namespace Vantage
         /// title screen, the hard cut over the sentry's shoulder (peak on the cut, + Tuning.SwooshCutOffset), the start
         /// of the climb and the hand-back to the player (peak Tuning.SwooshMovePeakAt into the move). The cut to the
         /// body has the impact instead; the swing toward the deserter, the other climb stops and the move to the pistol
-        /// are quiet (the camera air was removed on 2026-12-08, the user didn't like its wind).
+        /// get a softer CAM_Impact boom instead (2026-12-08, the user: no windy swoosh there, but not silent either;
+        /// Tuning.MoveBoomVolume). The camera air was removed the same day.
         /// </summary>
         private void swooshes(float t)
         {
@@ -379,6 +381,15 @@ namespace Vantage
                 swooshTimes.Add((move(ShotDeserter), soft, false));   // the climb begins
                 swooshTimes.Add((move(ShotPistol), 1f, false));       // back to the player
                 swooshTimes.Sort((a, b) => a.at.CompareTo(b.at));
+                boomTimes = new System.Collections.Generic.List<float> { move(Shot1) };
+                for (int i = 1; i < 4; i++) boomTimes.Add(move(ShotDeserter + i * Beat));
+                boomTimes.Add(move(ShotClimb));
+            }
+            while (nextBoom < boomTimes.Count && t >= boomTimes[nextBoom])
+            {
+                nextBoom++;
+                var boom = VantageAudio.Play2D(VantageSounds.CamImpact);
+                if (boom != null) boom.volume *= VantageAudio.Tuning.MoveBoomVolume;
             }
             // The hit on the cut to the deserter's body, under "Rule: Stay close to the tower" (CAM_Impact, 2026-12-07).
             if (!impacted && Deserter != null && t >= BodyCut) { impacted = true; VantageAudio.Play2D(VantageSounds.CamImpact); }

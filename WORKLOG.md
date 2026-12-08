@@ -5,6 +5,12 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-08 (3): GDD 1.4 and Audio Document; booms on the quiet moves; seekers; soldiers stuck in a fight (Claude session)
+**Asked:** "finish updating the Vantage GDD … and also the audio document"; then "some of the swooshes are gone now when the camera move, add them but not the windy swooshes … maybe add that boom Cam impact … one enemy on the helipad is walking in place … make like 2 or smth active in searching or fighting me"
+**Done:** GDD 1.4 (scratch `gdd3.py`: version, HUD enemy bars, audio and music text, sound table, robot/boss/seekers/recoil rows, sessions 12 (professor, sound, Dec 2) and 13 (Dec 7-8), planned session renumbered 14, schedule) and Audio Document of 8 Dec (scratch `audiodoc4.py`: 70 events, music after a clear, new voices, Cutscenes section, iteration rows, sources); docx + pdf replaced, old copies in scratch `bk/1208`. Sound Board CAM_Swoosh text. `VantageIntro`: a `CAM_Impact` boom at `Tuning.MoveBoomVolume` (0.6) on the swing to the deserter, climb moves 2-4 and the move to the helipad. `VantageTowerLevels.Seekers` (2) + `VantageEnemyAggression.Seeking`; `blockedInFight` (hold and fire 4 s, logged).
+**Verified:** offline compile, no C# errors; both PDFs exported with Word and changed pages looked at. Not played.
+**Open:** play: booms on the moves, seekers coming on each level (log `looks for the player`), the helipad soldier (log `walked in place at` gives the spot; if it repeats there, run After Moving Things: the NavMesh may be older than the helipad pieces).
+
 ## 2026-12-08 (2): Camera air removed, robot and boss +2 % (Claude session)
 **Asked:** "the effects are good i just dont like the one that is like wind remove that completely and leave the rest. Also maybe make the robot and the mech 2% stronger"
 **Done:** `VantageCameraAir.cs` (+ meta) deleted, its child in `VantageAudio.Awake` and the `CameraAir*` tuning fields removed; swooshes and impacts unchanged. L3 robot (`HeavyRobot.prefab`) health 600 → 612, damage 9 → 9.18, charge 25 → 25.5; boss (`Boss.prefab`, the ISO Mech) 1750 → 1785, 12 → 12.24, charge 25 → 25.5; `VantagePlaceholders` defaults to match. Prefabs edited as text with Unity closed. CLAUDE.md.

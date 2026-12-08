@@ -37,6 +37,9 @@ namespace Vantage
 
         [Tooltip("Set by the level brain: this soldier comes for the player (alarm, alert trigger).")]
         public bool Alerted;
+        [Tooltip("Set by the level brain (2026-12-08, the user: not everyone passive): one of the few soldiers per level that "
+                 + "look for the player from the moment the player is on its level.")]
+        public bool Seeking;
         [Tooltip("Walked back and forth while nothing is happening (world points).")]
         public List<Vector3> PatrolPoints;
 
@@ -50,6 +53,13 @@ namespace Vantage
         private Vector3 progressFrom;
         private bool ordered;
         private int patrolIndex, patrolStep = 1;
+        // Walking in place in a fight (2026-12-08, the user: a helipad soldier walked on the spot): the template's own
+        // fight states move the soldier there, so the order-based stuck check never saw it. Pushing into something for
+        // StuckTime: it holds where it stands and fights from there for StuckHold seconds.
+        private const float StuckHold = 4f;
+        private float blockAt = -1f, holdUntil;
+        private Vector3 blockFrom;
+        private bool loggedBlocked;
 
         private FighterBrain brain;
         private BaseActor actor;
@@ -174,7 +184,7 @@ namespace Vantage
                 attack(player);
             // A soldier that has fought comes after a player it lost (2026-11-30): the template's own search walked it around
             // the covers instead, so soldiers didn't really fight.
-            else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || levels.Hunting || (engaged && Time.time - lastSawPlayer > ChaseAfter)))
+            else if (levels != null && levels.PlayerOnCurrentLevel && (Alerted || Seeking || levels.Hunting || (engaged && Time.time - lastSawPlayer > ChaseAfter)))
                 hunt(player);
             else if (PatrolPoints != null && PatrolPoints.Count > 1)
                 patrol();
@@ -348,6 +358,20 @@ namespace Vantage
         private void attack(BaseActor player)
         {
             updateTurn();
+            if (Time.time < holdUntil) return;   // was stuck: the brain keeps the hold, it fires from here
+            if (blockedInFight())
+            {
+                if (!loggedBlocked)
+                {
+                    loggedBlocked = true;
+                    Debug.Log($"[Vantage] {name} walked in place at {transform.position:F1} ({brain.State}): something blocks it; it holds and fights from there.");
+                }
+                holdUntil = Time.time + StuckHold;
+                lastOrder = Time.time;
+                if (!this.engaged) wake();
+                brain.ToHoldPosition(onNavMesh(transform.position));
+                return;
+            }
             var engaged = brain.Threat == player && brain.CanSeeTheThreat;
             if (engaged && Time.time - lastOrder < ReorderInterval)
                 return;
@@ -416,6 +440,17 @@ namespace Vantage
             if (motor.IsMoving) { stillSince = -1f; return false; }
             if (stillSince < 0f) stillSince = Time.time;
             return Time.time - stillSince >= RestartAfter;
+        }
+
+        /// <summary>Moving in a fight (any order, the template's included) but less than StuckDistance further in StuckTime.</summary>
+        private bool blockedInFight()
+        {
+            if (motor == null || !motor.IsMoving) { blockAt = -1f; return false; }
+            if (blockAt < 0f) { blockAt = Time.time; blockFrom = transform.position; return false; }
+            if (Time.time - blockAt < StuckTime) return false;
+            var moved = transform.position - blockFrom; moved.y = 0;
+            blockAt = Time.time; blockFrom = transform.position;
+            return moved.sqrMagnitude < StuckDistance * StuckDistance;
         }
 
         /// <summary>Moving, but less than StuckDistance further in StuckTime: walking into something.</summary>

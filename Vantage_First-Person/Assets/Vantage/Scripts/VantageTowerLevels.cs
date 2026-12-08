@@ -114,6 +114,10 @@ namespace Vantage
         public int AttackSlots = 2;
         [Tooltip("Seconds a soldier keeps its attack turn while others wait for one.")]
         public float AttackTurn = 5f;
+        [Tooltip("Soldiers per level that look for the player as soon as the player is on that level (2026-12-08, the user: "
+                 + "not all passive). The nearest ones that are not guards or outside patrols; a dead one is replaced.")]
+        public int Seekers = 2;
+        private float nextSeekerCheck;
 
         [Header("Arrival")]
         [Tooltip("No soldier spawns closer than this to a level's arrival point with a clear line of sight to it: " +
@@ -179,6 +183,37 @@ namespace Vantage
                     any = true;
                 }
                 return any;
+            }
+        }
+
+        /// <summary>
+        /// Keeps Seekers soldiers of the current level coming for the player while the player is on it: the nearest
+        /// living ones without a post or a patrol route. Once chosen a soldier stays a seeker until it dies.
+        /// </summary>
+        private void pickSeekers()
+        {
+            if (!PlayerOnCurrentLevel || Seekers <= 0) return;
+            var p = VantageEvents.ActivePlayer();
+            if (p == null) return;
+            var count = 0;
+            for (int i = 0; i < alive.Count; i++)
+                if (level[i] == Current && isAlive(i) && aggression[i] != null && aggression[i].Seeking) count++;
+            while (count < Seekers)
+            {
+                var best = -1;
+                var bestDistance = float.MaxValue;
+                for (int i = 0; i < alive.Count; i++)
+                {
+                    var a = aggression[i];
+                    if (level[i] != Current || !isAlive(i) || a == null || a.Seeking || a.Post.HasValue
+                        || (a.PatrolPoints != null && a.PatrolPoints.Count > 1)) continue;
+                    var d = (alive[i].transform.position - p.transform.position).sqrMagnitude;
+                    if (d < bestDistance) { bestDistance = d; best = i; }
+                }
+                if (best < 0) return;
+                aggression[best].Seeking = true;
+                count++;
+                Debug.Log($"[Vantage] {alive[best].name} looks for the player ({count} of {Seekers} on {Levels[Current].Name}).");
             }
         }
 
@@ -273,6 +308,12 @@ namespace Vantage
             if (remaining < lastRemaining)
                 lastKillTime = Time.time;
             lastRemaining = remaining;
+
+            if (Time.time >= nextSeekerCheck)
+            {
+                nextSeekerCheck = Time.time + 1f;
+                pickSeekers();
+            }
 
             if (Time.time >= nextLostCheck)
             {
