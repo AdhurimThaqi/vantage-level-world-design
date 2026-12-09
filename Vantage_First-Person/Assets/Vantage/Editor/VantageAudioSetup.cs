@@ -162,7 +162,8 @@ namespace Vantage.EditorTools
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var stem = Regex.Replace(Path.GetFileNameWithoutExtension(path), @"_\d+$", "");
                 if (!byEvent.TryGetValue(stem, out var list)) byEvent[stem] = list = new List<AudioClip>();
-                importSettings(path, stem);
+                var ev = bank.Events.FirstOrDefault(e => e.Name == stem);
+                importSettings(path, stem, ev != null && ev.Spatial >= 0.5f);
                 list.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(path));
             }
             var filled = 0;
@@ -186,9 +187,11 @@ namespace Vantage.EditorTools
         /// - under 5 s: decompressed on load, preloaded (no latency; one-shots, swooshes, footsteps);
         /// - 5 to 20 s, and the two music layers (they start together on one DSP time): compressed in memory, preloaded;
         /// - 20 s and longer: streamed from disk (music, beds), not preloaded.
+        /// - 3D events (Spatial 0.5 and up) are forced to mono (2026-12-09, the course's asset spec: a positioned source is
+        ///   mono; 23 stereo files played as 3D sources, which blurs where they come from). 2D beds, music, UI and voice keep stereo.
         /// Only clips whose settings change are reimported.
         /// </summary>
-        private static void importSettings(string path, string stem)
+        private static void importSettings(string path, string stem, bool mono)
         {
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
@@ -200,13 +203,14 @@ namespace Vantage.EditorTools
             else load = AudioClipLoadType.Streaming;
             var preload = load != AudioClipLoadType.Streaming;
             var s = importer.defaultSampleSettings;
-            if (s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis && s.preloadAudioData == preload && !importer.loadInBackground) return;
+            if (s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis && s.preloadAudioData == preload && !importer.loadInBackground && importer.forceToMono == mono) return;
             s.loadType = load;
             s.compressionFormat = AudioCompressionFormat.Vorbis;
             s.quality = 0.7f;
             s.preloadAudioData = preload;
             importer.defaultSampleSettings = s;
             importer.loadInBackground = false;
+            importer.forceToMono = mono;
             importer.SaveAndReimport();
         }
 
