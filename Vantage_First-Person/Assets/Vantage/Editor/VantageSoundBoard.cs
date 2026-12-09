@@ -72,6 +72,7 @@ namespace Vantage.EditorTools
             { VantageSounds.RobotServo, "The robot walking (loop)" },
             { VantageSounds.RobotTelegraph, "The robot winding up a burst" },
             { VantageSounds.RobotWake, "The level 3 robot powering up the first time it sees or is hit by the player (cut from your Reaktor render)" },
+            { VantageSounds.GrenadeExplosion, "A grenade going off, at the blast; close by with a low CAM_Impact thump, debris after it and the music and ambience pressed down for a moment (your take)" },
             { VantageSounds.CamImpact, "A cinematic hit on the big cutscene cuts: the intro's cut to the deserter's body, the boss reveal's cut to the arc before the roar (cut from your Reaktor render)" },
             { VantageSounds.BossReveal, "Under the boss reveal cutscene" },
             { VantageSounds.BossRoar, "The boss roaring in its reveal" },

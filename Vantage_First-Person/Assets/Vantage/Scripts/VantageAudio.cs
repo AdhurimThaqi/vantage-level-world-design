@@ -49,7 +49,7 @@ namespace Vantage
         {
             Instance = this;
             plays.Clear();
-            musicHush = ambienceHush = 0f;
+            musicHush = ambienceHush = blastDuck = 0f; ducking = null;
             var size = Bank != null ? Bank.Tuning.PoolSize : DefaultTuning.PoolSize;
             for (int i = 0; i < size; i++)
             {
@@ -172,7 +172,30 @@ namespace Vantage
             dip();
         }
 
-        private static float musicSetting, effectsSetting, voiceDip, musicHush, ambienceHush;
+        private static float musicSetting, effectsSetting, voiceDip, musicHush, ambienceHush, blastDuck;
+        private static Coroutine ducking;
+
+        /// <summary>Music and ambience down by 'db' at once, back over 'seconds' (a close grenade, 2026-12-09). A deeper duck replaces a shallower one.</summary>
+        public static void Duck(float db, float seconds)
+        {
+            if (Instance == null || Instance.Mixer == null || db >= 0f || db > blastDuck) return;
+            if (ducking != null) Instance.StopCoroutine(ducking);
+            ducking = Instance.StartCoroutine(duck(db, seconds));
+        }
+
+        private static System.Collections.IEnumerator duck(float db, float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                var k = t / Mathf.Max(0.01f, seconds);
+                blastDuck = db * (1f - k) * (1f - k);
+                dip();
+                yield return null;
+            }
+            blastDuck = 0f;
+            dip();
+            ducking = null;
+        }
 
         /// <summary>
         /// Music, effects, soldiers' voices and ambience go down under the player character's voice (0 = not, 1 = by
@@ -189,10 +212,10 @@ namespace Vantage
         {
             var mixer = Instance.Mixer;
             var tuning = Tuning;
-            mixer.SetFloat("MusicVolume", Mathf.Max(-80f, musicSetting + tuning.VoiceDipMusic * voiceDip + decibels(1f - musicHush)));
+            mixer.SetFloat("MusicVolume", Mathf.Max(-80f, musicSetting + tuning.VoiceDipMusic * voiceDip + decibels(1f - musicHush) + blastDuck));
             mixer.SetFloat("SfxVolume", effectsSetting + tuning.VoiceDipEffects * voiceDip);
             mixer.SetFloat("VoiceVolume", effectsSetting + tuning.VoiceDipEffects * voiceDip);
-            mixer.SetFloat("AmbienceVolume", Mathf.Max(-80f, effectsSetting + tuning.VoiceDipAmbience * voiceDip + decibels(1f - ambienceHush)));
+            mixer.SetFloat("AmbienceVolume", Mathf.Max(-80f, effectsSetting + tuning.VoiceDipAmbience * voiceDip + decibels(1f - ambienceHush) + blastDuck));
         }
 
         /// <summary>

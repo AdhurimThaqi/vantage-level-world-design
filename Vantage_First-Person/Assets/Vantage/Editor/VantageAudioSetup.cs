@@ -81,6 +81,7 @@ namespace Vantage.EditorTools
                 { VantageSounds.CamSwoosh, ("SFX", 0, false, 1, 50) },
                 { VantageSounds.CamImpact, ("SFX", 0, false, 1, 50) },
                 { VantageSounds.RobotWake, ("SFX", 1, false, 5, 60) },
+                { VantageSounds.GrenadeExplosion, ("SFX", 1, false, 6, 250) },
                 { VantageSounds.GuidePa, ("SFX", 1, true, 2, 30) },
                 { VantageSounds.GuideStairs, ("SFX", 1, true, 2, 30) },
                 { VantageSounds.GuideRadio, ("SFX", 1, true, 2, 30) },

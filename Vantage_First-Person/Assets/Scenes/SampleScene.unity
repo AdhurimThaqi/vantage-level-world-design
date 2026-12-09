@@ -125740,6 +125740,18 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 20
       objectReference: {fileID: 0}
+    - target: {fileID: -6700930274082089489, guid: e5715d6f09f3f544386407a438150fcf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.186
+      objectReference: {fileID: 0}
+    - target: {fileID: -6700930274082089489, guid: e5715d6f09f3f544386407a438150fcf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6700930274082089489, guid: e5715d6f09f3f544386407a438150fcf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.03
+      objectReference: {fileID: 0}
     - target: {fileID: -6591587757384079895, guid: e5715d6f09f3f544386407a438150fcf, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 20
@@ -160723,6 +160735,7 @@ MonoBehaviour:
   SoldierAimError: 3.5
   AttackSlots: 2
   AttackTurn: 5
+  Seekers: 2
   SafeArrivalRadius: 14
   RespawnProtection: 3
   HuntWhenRemaining: 2

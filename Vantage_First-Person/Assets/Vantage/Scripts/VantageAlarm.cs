@@ -30,6 +30,31 @@ namespace Vantage
 
         private MaterialPropertyBlock block;
         private AudioSource siren;
+
+        /// <summary>
+        /// The siren's room (2026-12-09, the user: a bit of echo, so it tells the room something): an echo
+        /// (Tuning.SirenEcho*) and a reverb tail (SirenReverbDecay) on its own source, as if it rang down the corridors.
+        /// </summary>
+        private static void addRoom(AudioSource source)
+        {
+            if (source == null) return;
+            var tuning = VantageAudio.Tuning;
+            var echo = source.gameObject.AddComponent<AudioEchoFilter>();
+            echo.delay = tuning.SirenEchoDelay;
+            echo.decayRatio = tuning.SirenEchoDecay;
+            echo.wetMix = tuning.SirenEchoWet;
+            echo.dryMix = 1f;
+            if (tuning.SirenReverbDecay <= 0f) return;
+            var reverb = source.gameObject.AddComponent<AudioReverbFilter>();
+            reverb.reverbPreset = AudioReverbPreset.User;
+            reverb.dryLevel = 0f;
+            reverb.room = -900f;
+            reverb.roomHF = -600f;
+            reverb.decayTime = tuning.SirenReverbDecay;
+            reverb.decayHFRatio = 0.6f;
+            reverb.reflectionsLevel = -400f;
+            reverb.reverbLevel = -300f;
+        }
         private float raisedAt;
 
         private void Awake()
@@ -66,6 +91,7 @@ namespace Vantage
             if (door != null) { door.CloseShutter(); VantageAudio.Play(VantageSounds.ShutterSlam, door.transform.position); }
             var anchor = Siren != null ? Siren.transform : Beacons != null && Beacons.Length > 0 && Beacons[0] != null ? Beacons[0].transform : transform;
             siren = VantageAudio.PlayLoop(VantageSounds.AlarmSiren, anchor);
+            addRoom(siren);
             raisedAt = Time.time;
             if (siren == null && Siren != null) Siren.SetActive(true);
             if (levels != null) levels.StartHunt();

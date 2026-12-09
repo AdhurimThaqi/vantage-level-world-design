@@ -622,6 +622,15 @@ MonoBehaviour:
     MaxDistance: 60
     Loop: 0
     Group: SFX
+  - Name: GRENADE_Explosion
+    Clips: []
+    Volume: 0.75
+    Pitch: {x: 0.92, y: 1.05}
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 250
+    Loop: 0
+    Group: SFX
   - Name: GATE_Open
     Clips:
     - {fileID: 8300000, guid: ffa95f0b45d24e14a83cdfe9ecd688de, type: 3}
@@ -749,7 +758,7 @@ MonoBehaviour:
     WarningCallVolume: 0.9
     SentryRadioDistance: {x: 2, y: 25}
     SentryRadioVolume: 0.25
-    VoiceLoudness: -21
+    VoiceLoudness: -23.5
     VoiceDipMusic: -6
     VoiceDipEffects: -4
     VoiceDipAmbience: -5

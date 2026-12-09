@@ -52,6 +52,20 @@ namespace Vantage
         [Tooltip("A new floor under the player counts after it has held this long (no churn when the player hesitates on the stairs between two floors).")]
         public float FloorDelay = 0.75f;
 
+        [Header("Level 3 wind (2026-12-09, the user: it started too early; it should blast as the player steps out)")]
+        [Tooltip("GUIDE_Wind no longer leads to the breach. It bursts in when the player enters the open area: up in this many seconds, ...")]
+        public float WindBlastIn = 0.3f;
+        [Tooltip("... at this many times its Sound Board volume (at most full volume), held this long, ...")]
+        public float WindBlastGain = 1.6f;
+        public float WindBlastHold = 1.2f;
+        [Tooltip("... then down over this many seconds to this fraction of its Sound Board volume.")]
+        public float WindSettleTime = 4f;
+        [Range(0f, 1f)] public float WindSettle = 0.75f;
+        [Tooltip("Back inside (out of the open area, still on level 3): this fraction of the settled wind.")]
+        [Range(0f, 1f)] public float WindInside = 0.3f;
+        [Tooltip("How far around the open-area trigger counts as outside (m).")]
+        public float WindAreaMargin = 3f;
+
         public static VantageGoalSound Instance { get; private set; }
         /// <summary>The current step (−1 = none).</summary>
         public int Current { get; private set; } = -1;
@@ -73,6 +87,10 @@ namespace Vantage
         private VantageInteract slot;
         private VantageTrigger openArea;
         private VantageDoor robotDoor;
+        private AudioSource wind;
+        private float windStart, windArea;
+        private Bounds openBounds;
+        private bool haveOpenBounds;
 
         private void Awake()
         {
@@ -90,6 +108,8 @@ namespace Vantage
             this.slot = slot != null ? slot.GetComponent<VantageInteract>() : null;
             foreach (var t in FindObjectsByType<VantageTrigger>(FindObjectsSortMode.None))
                 if (t.name == OpenAreaTrigger) openArea = t;
+            var area = openArea != null ? openArea.GetComponent<Collider>() : null;
+            if (area != null) { openBounds = area.bounds; openBounds.Expand(WindAreaMargin * 2f); haveOpenBounds = true; }
         }
 
         private void Update()
@@ -106,6 +126,43 @@ namespace Vantage
                 var target = Audible ? baseVolume : 0f;
                 source.volume = Mathf.MoveTowards(source.volume, target, baseVolume * Time.deltaTime / Mathf.Max(0.01f, FloorFade));
             }
+            updateWind();
+        }
+
+        /// <summary>
+        /// The level 3 wind: silent until the player steps into the open area, then a blast (WindBlastIn up to
+        /// WindBlastGain × its volume, WindBlastHold), settling to WindSettle over WindSettleTime. 2D, so it is all
+        /// around the player outside; back inside on level 3 it drops to WindInside; off the floor, in a cutscene or
+        /// dead it is silent; it ends when level 3 is behind the player.
+        /// </summary>
+        private void updateWind()
+        {
+            var levels = VantageTowerLevels.Instance;
+            if (wind == null)
+            {
+                if (!OpenAreaEntered || levels == null || levels.Current != 2) return;
+                wind = VantageAudio.PlayLoop(VantageSounds.GuideWind, null);
+                if (wind == null) return;
+                wind.volume = 0f;
+                windStart = Time.time;
+                windArea = 1f;
+                Debug.Log("[Vantage] Wind: the open area entered, blast.");
+                return;
+            }
+            if (levels == null || levels.Current > 2 || levels.Completed) { VantageAudio.Stop(wind, 2f); wind = null; return; }
+            var player = VantageEvents.ActivePlayer();
+            var hearable = player != null && floor == 2 && !VantageCinematic.Active && !VantageMainMenu.GamePaused;
+            var outside = player != null && (!haveOpenBounds || openBounds.Contains(player.transform.position));
+            windArea = Mathf.MoveTowards(windArea, outside ? 1f : WindInside, Time.deltaTime / 1.5f);
+            var vol = VantageAudio.EventVolume(VantageSounds.GuideWind);
+            var peak = Mathf.Min(1f, vol * WindBlastGain);
+            var t = Time.time - windStart;
+            float level;
+            if (t < WindBlastIn) level = peak * (t / Mathf.Max(0.01f, WindBlastIn));
+            else if (t < WindBlastIn + WindBlastHold) level = peak;
+            else level = Mathf.Lerp(peak, vol * WindSettle, Mathf.SmoothStep(0f, 1f, (t - WindBlastIn - WindBlastHold) / Mathf.Max(0.01f, WindSettleTime)));
+            var target = hearable ? level * windArea : 0f;
+            wind.volume = t < WindBlastIn + WindBlastHold ? target : Mathf.MoveTowards(wind.volume, target, Time.deltaTime / Mathf.Max(0.01f, FloorFade));
         }
 
         private void poll()
@@ -163,6 +220,7 @@ namespace Vantage
             Current = step;
             Changes++;
             if (step < 0 || Steps[step].Anchor == null) return;
+            if (step == RobotRoomOpen) return;   // silent step (2026-12-09): the wind blasts in the open area instead (updateWind); the arrow still uses its anchor
             // An empty step plays the user's radio (GUIDE_Radio) from its anchor until its own sound exists (2026-11-16:
             // the synthesised two-tone pulse in its place sounded like a heart monitor, all through level 1); with no
             // radio either, it is silent.

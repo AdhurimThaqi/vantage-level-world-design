@@ -68,7 +68,7 @@ namespace Vantage
 
         [Header("The player character's voice (VO_Guide)")]
         [Tooltip("Loudness every line is brought to (LUFS): higher is louder. Guns are about -18.")]
-        [Range(-30f, -10f)] public float VoiceLoudness = -21f;
+        [Range(-30f, -10f)] public float VoiceLoudness = -23.5f;   // 2026-12-09: 2.5 dB down (the user)
         [Tooltip("How far music, effects (with the soldiers' shouts) and ambience go down under a line (dB).")]
         [Range(-30f, 0f)] public float VoiceDipMusic = -6f;
         [Range(-30f, 0f)] public float VoiceDipEffects = -4f;
@@ -107,6 +107,32 @@ namespace Vantage
         [Range(0f, 1f)] public float WhooshBody = 0.5f;
         [Tooltip("How different each swoosh is from the last (pitch range, sharpness, weight, flutter); 0 = all alike.")]
         [Range(0f, 1f)] public float WhooshVariety = 0.7f;
+        [Tooltip("Softer swooshes (2026-12-09, the user: a bit hard): the top is cut above this frequency (Hz); lower is softer.")]
+        [Min(500f)] public float WhooshSoften = 3200f;
+        [Tooltip("... the build-up and the peak are rounded over this many seconds (no hard corner on the cut) ...")]
+        [Range(0.001f, 0.2f)] public float WhooshSmooth = 0.04f;
+        [Tooltip("... and the loudest moments are pressed down (0 = no compression, 1 = a lot).")]
+        [Range(0f, 1f)] public float WhooshCompress = 0.5f;
+        [Tooltip("The alarm siren's room (2026-12-09, the user: it should tell the room something): echo delay (ms), ...")]
+        [Range(10f, 1000f)] public float SirenEchoDelay = 190f;
+        [Tooltip("... how much of each echo comes back, ...")]
+        [Range(0f, 0.9f)] public float SirenEchoDecay = 0.35f;
+        [Tooltip("... how loud the echoes are against the siren itself, ...")]
+        [Range(0f, 1f)] public float SirenEchoWet = 0.3f;
+        [Tooltip("... and the reverb tail on it (s; 0 = none).")]
+        [Range(0f, 6f)] public float SirenReverbDecay = 2.2f;
+        [Tooltip("A soldier going down: a CAM_Impact hit (2026-12-09, the user: \"wow, I just dropped this dude\"), relative to its event volume ...")]
+        [Range(0f, 1f)] public float KillImpactVolume = 0.7f;
+        [Tooltip("... at most once this often (s), so a grenade that drops three is one hit.")]
+        public float KillImpactGap = 0.35f;
+        [Tooltip("A grenade (GRENADE_Explosion): within this distance (m) a low CAM_Impact thump is added under the blast, ...")]
+        public float GrenadeThumpReach = 18f;
+        [Range(0f, 1f)] public float GrenadeThumpVolume = 0.8f;
+        [Tooltip("... and debris falls after it (AMB_Debris, this many seconds later).")]
+        public float GrenadeDebrisDelay = 0.45f;
+        [Tooltip("Close blasts press the music and ambience down for a moment (dB at the blast, back over GrenadeDuckTime s).")]
+        [Range(-24f, 0f)] public float GrenadeDuck = -9f;
+        public float GrenadeDuckTime = 1.6f;
         [Tooltip("The CAM_Impact boom on the intro's camera moves that have no swoosh (the swing to the deserter, the climb "
                  + "stops, the move up to the helipad), relative to its event volume (2026-12-08, the user).")]
         [Range(0f, 1f)] public float MoveBoomVolume = 0.6f;
@@ -127,10 +153,8 @@ namespace Vantage
         public float ClearSilence = 2.5f;
         [Tooltip("... over this many seconds (the music too, when it returns).")]
         public float ClearReturn = 2f;
-        [Tooltip("The music stays away until the player heads on (2026-12-07, the user): within this many metres of the stairs up (the guide sound's spot) or already climbing; then the stinger plays and the music comes back.")]
-        [Min(0.5f)] public float ClearStairsReach = 4f;
-        [Tooltip("... or at the latest this many seconds after the clear.")]
-        [Min(0f)] public float ClearMusicWaitMax = 30f;
+        [Tooltip("The music stays away until the player is on the second flight up (2026-12-09, the user): this far of the way from the cleared floor to the next (0.5 = the landing between the flights); then the stinger plays and the music comes back.")]
+        [Range(0.1f, 1f)] public float ClearClimbFraction = 0.6f;
         [Tooltip("BOSS_Reveal fading out as the fight starts.")]
         public float RevealFade = 2.5f;
         [Tooltip("The title screen helicopter's rotor after Play.")]

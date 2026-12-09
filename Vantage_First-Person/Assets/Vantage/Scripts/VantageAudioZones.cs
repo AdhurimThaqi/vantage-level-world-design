@@ -41,6 +41,13 @@ namespace Vantage
         public float Settle = 0.75f;
         [Tooltip("Seconds between debris crumbles on level 3 (random in this range).")]
         public Vector2 DebrisEvery = new Vector2(6f, 14f);
+        [Header("Level 3 (2026-12-09, the user: its wind started early, on the stairs; it should hit as the player arrives)")]
+        [Tooltip("Level 3 counts only once the player stands on its floor (not on the flight below it), ...")]
+        public bool Level3OnFloor = true;
+        [Tooltip("... after this long (s), ...")]
+        public float Level3Settle = 0.2f;
+        [Tooltip("... and its bed comes in this fast (s): a blast instead of a slow fade.")]
+        public float Level3Fade = 0.5f;
 
         public int Current { get; private set; } = -1;
         public string ActiveBed => Current >= 0 && Current < Zones.Count ? Zones[Current].Bed : null;
@@ -51,6 +58,7 @@ namespace Vantage
         private AudioSource bed, fading;
         private float nextPoll, candidateSince, fadeStart = -100f, nextDebris, bedTarget, fadingFrom;
         private bool blending;
+        private float changeFade = 2f;
         private int candidate = -1;
         private Zone from, to;
 
@@ -73,7 +81,8 @@ namespace Vantage
                 nextPoll = Time.time + Poll;
                 var zone = zoneNow();
                 if (zone != candidate) { candidate = zone; candidateSince = Time.time; }
-                if (zone >= 0 && zone != Current && Time.time - candidateSince >= (Current < 0 ? 0f : Settle)) enter(zone);
+                var settle = Current < 0 ? 0f : zone == Level3 && Level3OnFloor ? Level3Settle : Settle;
+                if (zone >= 0 && zone != Current && Time.time - candidateSince >= settle) enter(zone);
             }
             blend();
             debris();
@@ -85,6 +94,7 @@ namespace Vantage
             var levels = VantageTowerLevels.Instance;
             if (player == null || levels == null) return -1;
             var zone = levels.LevelAt(player.transform.position) + 1;   // -1 outside → 0
+            if (zone == Level3 && Level3OnFloor && levels.LevelOnFloor(player.transform.position) + 1 != Level3) zone = Level3 - 1;   // still on the flight up
             return Mathf.Clamp(zone, 0, Zones.Count - 1);
         }
 
@@ -102,15 +112,16 @@ namespace Vantage
             bedTarget = VantageAudio.Has(to.Bed) ? VantageAudio.Instance.Bank.Find(to.Bed).Volume : 0.5f;
             if (bed != null) bed.volume = 0f;
             fadeStart = Time.time;
+            changeFade = zone == Level3 && Level3OnFloor && from != null && Zones.IndexOf(from) < Level3 ? Level3Fade : Fade;
             blending = true;
-            Debug.Log($"[Vantage] Audio zone: {to.Name} at {Time.timeSinceLevelLoad:F1} s (bed {(bed != null ? to.Bed : "none")}, reverb room {to.Room} decay {to.Decay} wet {to.Wet}, {Fade} s blend).");
+            Debug.Log($"[Vantage] Audio zone: {to.Name} at {Time.timeSinceLevelLoad:F1} s (bed {(bed != null ? to.Bed : "none")}, reverb room {to.Room} decay {to.Decay} wet {to.Wet}, {changeFade} s blend).");
         }
 
         /// <summary>The bed crossfade and the reverb ease, while a change is under way.</summary>
         private void blend()
         {
             if (!blending) return;
-            var k = Mathf.Clamp01((Time.time - fadeStart) / Mathf.Max(0.01f, Fade));
+            var k = Mathf.Clamp01((Time.time - fadeStart) / Mathf.Max(0.01f, changeFade));
             if (bed != null) bed.volume = (VantageAudio.Has(to.Bed) ? VantageAudio.EventVolume(to.Bed) : bedTarget) * k;   // live Sound Board volume
             if (fading != null) fading.volume = fadingFrom * (1f - k);
             var s = Mathf.SmoothStep(0f, 1f, k);

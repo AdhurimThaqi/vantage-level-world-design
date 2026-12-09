@@ -38,7 +38,13 @@ namespace Vantage
             var flutterDepth = random.NextDouble() < 0.5 ? 0f : (float)random.NextDouble() * 0.35f * tuning.WhooshVariety;
             var width = tuning.SwooshPan;
             var left = new Band(); var right = new Band(); var left2 = new Band(); var right2 = new Band(); var body = new Band();
-            var peak = 0f;
+            var softL = new Band(); var softR = new Band(); var softL2 = new Band(); var softR2 = new Band();
+            var peak = 0f; var smooth = 0f;
+            // Softer (2026-12-09, the user: the swooshes were a bit hard): the envelope's corners rounded, a gentle
+            // compression on the peaks and a low-pass over the top, all in SoundTuning (WhooshSmooth, WhooshCompress, WhooshSoften).
+            var smoothK = 1f - Mathf.Exp(-1f / (Mathf.Max(0.001f, tuning.WhooshSmooth) * rate));
+            var soften = Mathf.Max(500f, tuning.WhooshSoften);
+            var squeeze = tuning.WhooshCompress * 3f;
 
             for (int i = 0; i < count; i++)
             {
@@ -65,6 +71,8 @@ namespace Vantage
                 var b = 0.55f * shared + 0.8f * noise(random);
                 var q = (cut ? 1.6f : 1.1f) * sharp;
                 envelope *= 1f - flutterDepth * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * flutterRate * t));
+                smooth += (envelope - smooth) * smoothK;
+                envelope = smooth;
                 var l = left2.BandPass(left.BandPass(a, freq, q, rate), freq, q, rate);
                 var r = right2.BandPass(right.BandPass(b, freq * 1.03f, q, rate), freq * 1.03f, q, rate);
                 var weight = body.LowPass(shared, Mathf.Min(freq * 0.25f, 260f), rate) * bodyGain;
@@ -74,12 +82,17 @@ namespace Vantage
                 var angle = (pan + 1f) * Mathf.PI * 0.25f;
                 var outL = (l + weight) * envelope * Mathf.Cos(angle) * 1.414f;
                 var outR = (r + weight) * envelope * Mathf.Sin(angle) * 1.414f;
+                outL = softL2.LowPass(softL.LowPass(outL, soften, rate), soften, rate);
+                outR = softR2.LowPass(softR.LowPass(outR, soften, rate), soften, rate);
                 data[i * 2] = outL;
                 data[i * 2 + 1] = outR;
                 peak = Mathf.Max(peak, Mathf.Abs(outL), Mathf.Abs(outR));
             }
 
-            var gain = peak > 0f ? 0.7f / peak : 0f;   // every swoosh peaks at the same level; the volume is the event's
+            // Soft compression: normalised to 1, then x / (1 + c|x|) pulls the loudest moments down more than the rest.
+            var norm = peak > 0f ? 1f / peak : 0f;
+            for (int i = 0; i < data.Length; i++) { var v = data[i] * norm; data[i] = v / (1f + squeeze * Mathf.Abs(v)); }
+            var gain = 0.6f * (1f + squeeze);   // every swoosh peaks at the same level (0.6, was 0.7); the volume is the event's
             for (int i = 0; i < data.Length; i++) data[i] *= gain;
             var clip = AudioClip.Create("Swoosh", count, 2, rate, false);
             clip.SetData(data, 0);

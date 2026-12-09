@@ -73,6 +73,8 @@ namespace Vantage
         public const string CamImpact = "CAM_Impact";
         /// <summary>The level 3 heavy robot powering up the first time it sees or is hit by the player (2026-12-07, the user's Reaktor render).</summary>
         public const string RobotWake = "ROBOT_Wake";
+        /// <summary>A grenade going off (2026-12-09, the user's take; VantageGrenadeBlast layers a thump, debris and a duck under it).</summary>
+        public const string GrenadeExplosion = "GRENADE_Explosion";
         // The guide sounds: one at a time, at the player's next goal (VantageGoalSound).
         public const string GuidePa = "GUIDE_PA";
         public const string GuideStairs = "GUIDE_Stairs";
@@ -99,7 +101,7 @@ namespace Vantage
             ShutterRoll, GateOpen, DoorOpen, KeyPickup, KeySlotTurn, SentryGlint, SentryCrack, SentryWarningCall, VoContact, RobotDeflect,
             RobotServo, RobotTelegraph, DroneHum, HeliRotor, UiMove, UiSelect, CoinCollect, PickupWeapon, MusExplore,
             MusCombat, StgLockdown, StgCleared, StgExtraction, MusMenu, MusIntro, BossReveal, BossRoar, StgBossFight, MusBossFight, MusEnd, BodyFall, GunPistol, GunRifle, GunEmpty, PlayerJump, RobotFire, RobotHit, GuidePa, GuideStairs, GuideRadio, GuidePhone,
-            KeySlotBeep, GuideWind, GuideHeliRadio, DroneFire, TurretFire, HeliGun, CamSwoosh, CamImpact, RobotWake,
+            KeySlotBeep, GuideWind, GuideHeliRadio, DroneFire, TurretFire, HeliGun, CamSwoosh, CamImpact, RobotWake, GrenadeExplosion,
             VoStart, VoLevel2, VoRifle, VoKey, VoLevel3, VoGrenades, VoHelipad, VoMech, VoEnd,
         };
     }

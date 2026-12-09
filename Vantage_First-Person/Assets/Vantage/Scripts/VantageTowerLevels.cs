@@ -374,6 +374,8 @@ namespace Vantage
 
         /// <summary>Level index of a world position (stairs lead: the top of a flight counts as the floor above), or -1 outside.</summary>
         public int LevelAt(Vector3 world) => levelAt(world, StairLead);
+        /// <summary>LevelAt without the stair lead: a floor counts only once the player stands on it (the level 3 bed, 2026-12-09).</summary>
+        public int LevelOnFloor(Vector3 world) => levelAt(world, 0f);
 
         private int levelAt(Vector3 world, float lead)
         {

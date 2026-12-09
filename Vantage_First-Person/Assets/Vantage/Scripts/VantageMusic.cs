@@ -175,21 +175,20 @@ namespace Vantage
         }
 
         private void onAlarm(string source) => stinger(VantageSounds.StgLockdown);
-        private void onCleared(int level) => StartCoroutine(cleared());
+        private void onCleared(int level) => StartCoroutine(cleared(level));
 
         /// <summary>
         /// A cleared level (2026-12-02, the professor: a moment of silence so the mood changes; 2026-12-07, the user: the
         /// music returns with the player moving on). Music and ambience fade out, Tuning.ClearSilence of silence, the
         /// ambience comes back; the music stays away (the character's line is heard over the room) until the player
-        /// is within ClearStairsReach of the stairs up (VantageGoalSound's spot) or already climbing, at the latest
-        /// ClearMusicWaitMax after the clear: then the stinger, and the music comes back. Effects and the voice stay.
+        /// is on the second flight up to the next floor (2026-12-09, the user: the music between levels 1 and 2 came
+        /// at a random moment; it waited for "near the stairs" or 30 s): ClearClimbFraction of the way from the cleared
+        /// floor to the next one. Then the stinger, and the music comes back. Effects and the voice stay.
         /// </summary>
-        private IEnumerator cleared()
+        private IEnumerator cleared(int level)
         {
             var tuning = VantageAudio.Tuning;
-            var player = VantageEvents.ActivePlayer();
-            var startY = player != null ? player.transform.position.y : 0f;
-            var start = Time.time;
+            var climbTo = climbHeight(level);
             for (float t = 0f; t < tuning.ClearSilenceFade; t += Time.deltaTime)
             {
                 var k = t / tuning.ClearSilenceFade;
@@ -205,7 +204,7 @@ namespace Vantage
                 yield return null;
             }
             VantageAudio.SetHush(1f, 0f);
-            while (!Ended && Time.time - start < tuning.ClearMusicWaitMax && !headingOn(startY)) yield return null;
+            while (!Ended && !climbed(climbTo)) yield return null;
             if (!Ended) stinger(VantageSounds.StgCleared);
             for (float t = 0f; t < tuning.ClearReturn; t += Time.deltaTime)
             {
@@ -216,18 +215,21 @@ namespace Vantage
             VantageAudio.SetHush(0f, 0f);
         }
 
-        /// <summary>The player is at the stairs up (the guide sound's spot after a clear) or already on the way up.</summary>
-        private static bool headingOn(float startY)
+        /// <summary>The height the player passes on the second flight up from a cleared level (the floors' FloorY).</summary>
+        private static float climbHeight(int level)
+        {
+            var levels = VantageTowerLevels.Instance;
+            var player = VantageEvents.ActivePlayer();
+            var from = player != null ? player.transform.position.y : 0f;
+            if (levels == null || level < 0 || level + 1 >= levels.Levels.Count) return from + 2.5f;
+            var a = levels.Levels[level].FloorY; var b = levels.Levels[level + 1].FloorY;
+            return a + (b - a) * VantageAudio.Tuning.ClearClimbFraction;
+        }
+
+        private static bool climbed(float height)
         {
             var player = VantageEvents.ActivePlayer();
-            if (player == null) return false;
-            var at = player.transform.position;
-            if (at.y > startY + 1.5f) return true;   // higher than a jump
-            var anchor = VantageGoalSound.Instance != null ? VantageGoalSound.Instance.Anchor : null;
-            if (anchor == null) return false;
-            var to = anchor.position - at;
-            var reach = VantageAudio.Tuning.ClearStairsReach;
-            return Mathf.Abs(to.y) < 3f && new Vector2(to.x, to.z).sqrMagnitude < reach * reach;
+            return player != null && player.transform.position.y > height;
         }
 
         private void onBoss()

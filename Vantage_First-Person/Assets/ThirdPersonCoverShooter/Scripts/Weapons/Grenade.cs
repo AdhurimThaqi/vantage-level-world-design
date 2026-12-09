@@ -235,6 +235,8 @@ namespace CoverShooter
                 particle.SetActive(true);
             }
 
+            Vantage.VantageGrenadeBlast.Play(transform.position);   // VANTAGE change: the explosion's sound (its prefab's AudioSource is empty)
+
             var colliders = Physics.OverlapSphere(transform.position, ExplosionRadius);
             var count = Physics.OverlapSphereNonAlloc(transform.position, ExplosionRadius, Util.Colliders);
 
