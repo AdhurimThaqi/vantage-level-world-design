@@ -2540,6 +2540,7 @@ MonoBehaviour:
   FloorTolerance: 2.6
   ThinkInterval: 0.5
   Alerted: 0
+  Seeking: 0
   PatrolPoints: []
 --- !u!114 &4053614211682433704
 MonoBehaviour:

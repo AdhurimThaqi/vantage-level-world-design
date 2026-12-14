@@ -5,6 +5,20 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-14: Final submission folder (LWD developer commentary, SOUNDCREA audio assets)
+
+- **Asked:** "can u work on top of this? … create a folder Thaqi_Adhurim_Final_Submission and put everything i need to upload there", and the SOUNDCREA lecturer asked for the missing audio assets folder.
+- **Done:** `Desktop/Thaqi_Adhurim_Final_Submission/`: `LWD/01_VANTAGE_Developer_Commentary.mp4` (the user's uploaded trailer with 13 more "Design note" boxes in their own style, between their 6; audio untouched), `LWD/02_VANTAGE_Development_Documentation_GDD.pdf` (GDD v1.5 as it is); `SOUNDCREA/Audio_Assets/` (all 91 game audio files by category, with the asset list), the same as a zip for Teams, and B, C and the slides; `README.txt`. No project files changed.
+- **Verified:** 91 files match `Assets/Audio`; zip tested; video decodes, every note checked for overlaps with HUD hints at its start and end.
+- **Open:** the user watches the video once; the GDD still lists the peer playtest (Session 15) as planned.
+
+## 2026-12-12: Gameplay video for class
+
+- **Asked:** "create or edit it in a professional way ready to be presented in Monday … all the levels are clear the sound is clear … around 3min 3min 30sec … No voice overs" (their 6:22 recording, `Videos/Captures/VANTAGE 2026-12-12 19-12-53.mp4`).
+- **Done:** two cuts in `C:/Users/at488/Videos/VANTAGE_Final/`: `VANTAGE_Gameplay_3min25.mp4` and `VANTAGE_Trailer_2min58.mp4` (the LWD trailer limit is 3 minutes). Level titles, crossfaded cuts, picture slightly brighter, sound gently compressed to -16 LUFS. The recording stuttered from 2:54 to 3:10 (level 3 rooms: frozen picture, sound gaps), so that part is cut; small sound gaps after it were filled, and the grenade voice line was replaced with the original file over the level 3 ambience. No project files changed.
+- **Verified:** both files decode, lengths, loudness and stills checked. Not listened to.
+- **Open:** the user watches and listens; optional: record the level 3 rooms again for an insert; upload the trailer by 13 Dec evening.
+
 ## 2026-12-09 (2): Sound feedback: siren echo, voice down, level 3 wind, music after a clear, softer swooshes, kill impact, grenade sound (Claude session)
 - **Asked:** "The alarm needs a bit of echo … the voices needs to be lowered for 2-3db … the wind starts to play early we want the wind to be blasted when he enters the destroyed floor … the music that is being player between lvl1 and 2 is kind of random. Maybe play the music when the player passes the second part of the stairs. The swooshes are a bit hard … when the soldiers drops use the CAM_Inpect … granades need a explosion effect i added one".
 - **Done:**

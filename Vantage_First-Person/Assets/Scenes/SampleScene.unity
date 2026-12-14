@@ -117152,6 +117152,9 @@ MonoBehaviour:
   Poll: 0.25
   Settle: 0.75
   DebrisEvery: {x: 6, y: 14}
+  Level3OnFloor: 1
+  Level3Settle: 0.2
+  Level3Fade: 0.5
 --- !u!114 &747965141
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -117231,6 +117234,13 @@ MonoBehaviour:
   StepFade: 1
   FloorFade: 0.5
   FloorDelay: 0.75
+  WindBlastIn: 0.3
+  WindBlastGain: 1.6
+  WindBlastHold: 1.2
+  WindSettleTime: 4
+  WindSettle: 0.75
+  WindInside: 0.3
+  WindAreaMargin: 3
 --- !u!1 &749045662
 GameObject:
   m_ObjectHideFlags: 0

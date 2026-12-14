@@ -623,7 +623,8 @@ MonoBehaviour:
     Loop: 0
     Group: SFX
   - Name: GRENADE_Explosion
-    Clips: []
+    Clips:
+    - {fileID: 8300000, guid: 1e7d717234642d44287dbe0cd5527dcb, type: 3}
     Volume: 0.75
     Pitch: {x: 0.92, y: 1.05}
     Spatial: 1
@@ -778,10 +779,21 @@ MonoBehaviour:
     WhooshHigh: 2200
     WhooshBody: 0.5
     WhooshVariety: 0.5
-    CameraAirVolume: 0.5
-    CameraAirFullSpeed: 10
-    CameraAirFullTurn: 90
-    CameraAirCutDistance: 3
+    WhooshSoften: 3200
+    WhooshSmooth: 0.04
+    WhooshCompress: 0.5
+    SirenEchoDelay: 190
+    SirenEchoDecay: 0.35
+    SirenEchoWet: 0.3
+    SirenReverbDecay: 2.2
+    KillImpactVolume: 0.7
+    KillImpactGap: 0.35
+    GrenadeThumpReach: 18
+    GrenadeThumpVolume: 0.8
+    GrenadeDebrisDelay: 0.45
+    GrenadeDuck: -9
+    GrenadeDuckTime: 1.6
+    MoveBoomVolume: 0.6
     CinematicReach: 5
     SirenFade: 1.5
     SirenSettleAfter: 6
@@ -790,7 +802,6 @@ MonoBehaviour:
     ClearSilenceFade: 0.4
     ClearSilence: 2.5
     ClearReturn: 2
-    ClearStairsReach: 4
-    ClearMusicWaitMax: 30
+    ClearClimbFraction: 0.6
     RevealFade: 2.5
     MenuRotorFade: 1
