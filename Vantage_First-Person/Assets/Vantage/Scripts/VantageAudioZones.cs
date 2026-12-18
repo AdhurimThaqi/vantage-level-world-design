@@ -41,7 +41,7 @@ namespace Vantage
         public float Settle = 0.75f;
         [Tooltip("Seconds between debris crumbles on level 3 (random in this range).")]
         public Vector2 DebrisEvery = new Vector2(6f, 14f);
-        [Header("Level 3 (2026-12-09, the user: its wind started early, on the stairs; it should hit as the player arrives)")]
+        [Header("Level 3 (2026-12-09, its wind started early, on the stairs; it should hit as the player arrives)")]
         [Tooltip("Level 3 counts only once the player stands on its floor (not on the flight below it), ...")]
         public bool Level3OnFloor = true;
         [Tooltip("... after this long (s), ...")]

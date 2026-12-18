@@ -5,6 +5,21 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-18 (2): Final presentation in the HSLU school template
+
+- **Asked:** "check my school template and create the presentation there please make sure it doesnt look ai generated".
+- **Done:** `PaperDocumentation-/Presentation/VANTAGE_Final_Presentation_HSLU.pptx` (+ `.pdf`, `Final_Speaker_Script_HSLU.md`), 19 slides built from the user's `Downloads/Adhurim Thaqi - School Template.pptx` slide types (title, agenda, three section dividers, image slides with the floor plans and screenshots, the bubble diagram, a process slide with a screenshot per floor, the emotion curve redrawn in the template's colours, a feedback table, conclusion, references, thank you). Short first-person text, no icon grids; speaker notes on every slide.
+- **Verified:** rendered through PowerPoint, every slide checked for wrapping and overflow.
+- **Removed (the user's request):** the October deck (`VANTAGE_Presentation.pptx/.pdf`, `Speaker_Script.md`, in git history) and the first version from today (`VANTAGE_Final_Presentation.pptx/.pdf`, `Final_Speaker_Script.md`); the title and thank-you slides lost the template's outline circle.
+- **Open:** the user checks the feedback table (who said what, the dates are from CLAUDE.md) and the Peter Field reference (no year or venue known).
+
+## 2026-12-18: Final LWD presentation (recorded talk)
+
+- **Asked:** "For lwd i need to do a presentation for final submission record myself talkinig and presenting" and "make sure u use my template".
+- **Done:** `PaperDocumentation-/Presentation/VANTAGE_Final_Presentation.pptx` (+ `.pdf`) built from the user's own light `VANTAGE_Presentation.pptx` (their Oct 19 edits, original kept): slides 1-9 updated to the final game (two-wave armory, guards, grenades, robot in the open area, helicopter support, sound and floor-mark guidance; new frames from the raw Dec 12 recording), three new slides in the same layouts (Story, Testing and feedback, Procedural methods and performance), the last renamed "Where it ended" with the GitHub link. Speaker notes on every slide; `Final_Speaker_Script.md` with timings (about 10 min, 1,260 words) and recording tips.
+- **Verified:** rendered through PowerPoint and checked every slide for wrapping and overlaps.
+- **Open:** the user checks the wording of the feedback rows on slide 10 (row 3 "too many soldiers firing at once" is my summary of the attack-turns feedback); the maps on slides 4-6 are from October (the L3 robot is drawn in the robot room).
+
 ## 2026-12-14: Final submission folder (LWD developer commentary, SOUNDCREA audio assets)
 
 - **Asked:** "can u work on top of this? … create a folder Thaqi_Adhurim_Final_Submission and put everything i need to upload there", and the SOUNDCREA lecturer asked for the missing audio assets folder.
