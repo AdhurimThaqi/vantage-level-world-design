@@ -5,6 +5,13 @@ Every request and what was done about it, **newest first**. Claude sessions and 
 Entry format:
 
 ```
+## 2026-12-22: Presentation recording edited, LWD submission folder completed
+
+- **Asked:** "i added the rec please edit a bit and make sure its ready to submit. Cut the part where it doesnt need to be shown"; include game screenshots; "make sure you add everything we need to submit".
+- **Done:** the 18:56 recording (3440x1440) cut to 14:50: "Start recording" lead-in, the "my cursor is not here" aside and the tail removed, pauses over 0.6 s shortened to about 0.45 s (local faster-whisper transcript for the cut points, -45 dB pause detection); cropped to the slide at 1920x1080 with the webcam in a small bottom-right box; high-pass, mild denoise, -16 LUFS, fades. `Thaqi_Adhurim_Final_Submission` now has 01 commentary video, 02 GDD, 03 presentation recording, 04 13 screenshots, 05 slides PDF, 06 the three floor plans, README.md rewritten. The raw recording moved to `Videos\VANTAGE\VANTAGE_Presentation_RAW_2026-12-22.mp4`.
+- **Verified:** transcribed the edited file at the start, the cut and the end (all words there); loudness -16.2 LUFS; audio and video lengths match (890.5 s); contact sheet of the frames.
+- **Open:** 14:50 against the module's 10-minute oral; a shorter cut needs sentences removed (the user decides). No separate trailer: the user decided the developer commentary video (built on the trailer) is enough.
+
 ## 2026-12-18 (2): Final presentation in the HSLU school template
 
 - **Asked:** "check my school template and create the presentation there please make sure it doesnt look ai generated".
